@@ -29,6 +29,7 @@ return [
     'emisor' => [
         'nombre' => 'RentaEquipos',
         'ruc' => '9900000000001',
+        'lema' => 'Alquiler de equipos por días',
         'direccion' => 'Av. Principal s/n, Ecuador',
         'serie' => '001-001', // establecimiento y punto de emisión
     ],

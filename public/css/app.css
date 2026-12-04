@@ -63,11 +63,9 @@ small, .suave { color: var(--texto-suave); }
 }
 .marca { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.1rem; color: #fff; padding: 0 8px; }
 .marca:hover { text-decoration: none; }
-.marca .logo {
-    display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px;
-    background: var(--degradado); color: #fff; box-shadow: 0 6px 18px rgba(193, 60, 255, .45);
-}
-.marca small { display: block; font-size: 11px; font-weight: 500; color: #a89ee8; letter-spacing: .04em; }
+.marca-simbolo { flex-shrink: 0; border-radius: 10px; box-shadow: 0 6px 18px rgba(193, 60, 255, .45); }
+.marca-nombre { display: block; }
+.marca small { display: block; margin-top: 2px; font-size: 11px; font-weight: 500; color: #a89ee8; letter-spacing: .04em; }
 
 .menu-titulo { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: #8d83c9; padding: 0 12px; margin-bottom: 6px; }
 .menu-links { display: flex; flex-direction: column; gap: 4px; flex: 1; }
@@ -388,7 +386,7 @@ input[type=checkbox] { accent-color: var(--primario); width: 16px; height: 16px;
 .panel-bienvenida::before { left: -30%; top: -25%; background: radial-gradient(closest-side, rgba(109, 74, 255, .75), transparent); }
 .panel-bienvenida::after { right: -35%; bottom: -35%; background: radial-gradient(closest-side, rgba(255, 79, 163, .6), transparent); animation-direction: alternate-reverse; }
 .panel-bienvenida > * { position: relative; z-index: 1; }
-.panel-bienvenida .marca { padding: 0; font-size: 1.25rem; align-self: flex-start; }
+.panel-bienvenida .marca { padding: 0; align-self: flex-start; }
 .panel-bienvenida .lema { text-align: center; }
 .panel-bienvenida h1 { font-size: clamp(1.7rem, 2.5vw, 2.5rem); font-weight: 800; line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; }
 .panel-bienvenida p { color: #d9d4ff; font-size: 1.05rem; margin: 10px 0 0; }

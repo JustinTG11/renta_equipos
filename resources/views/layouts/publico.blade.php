@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('titulo') · RentaEquipos</title>
     <meta name="description" content="@yield('descripcion', 'Alquila cámaras, herramientas, instrumentos y equipos de sonido por días. Reserva en línea y recoge en el almacén.')">
+    @include('partials.iconos-pestana')
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
 </head>
 <body class="publico">
@@ -12,10 +13,7 @@
 
     <header class="pub-cabecera">
         <div class="pub-ancho">
-            <a href="{{ route('inicio') }}" class="marca">
-                <span class="logo"><x-icono nombre="camara" tam="20" /></span>
-                <span>RentaEquipos</span>
-            </a>
+            <x-marca :ruta="route('inicio')" />
             <nav class="pub-enlaces" aria-label="Secciones">
                 <a href="{{ route('inicio') }}#equipos">Equipos</a>
                 <a href="{{ route('inicio') }}#como-funciona">Cómo funciona</a>
@@ -39,7 +37,7 @@
     <footer class="pub-pie">
         <div class="pub-ancho">
             <div>
-                <strong>RentaEquipos</strong>
+                <img src="{{ asset('img/marca/nombre-claro.svg') }}" alt="RentaEquipos" width="137" height="22">
                 <p>Proyecto académico. Los pagos son simulados: no se cobra dinero real.</p>
             </div>
             <p>Fotos de Wikimedia Commons con licencia libre. <a href="https://github.com/JustinTG11/renta_equipos/blob/main/database/seeders/imagenes/CREDITOS.md">Ver autores y licencias</a></p>

@@ -6,7 +6,7 @@
 <body style="margin: 0; padding: 24px 12px; background: #f4f5fb; font-family: Arial, Helvetica, sans-serif; color: #1e1b3a;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px; margin: 0 auto; background: #ffffff; border-radius: 16px;">
     <tr>
-        <td style="padding: 22px 28px; background: #5b35e0; border-radius: 16px 16px 0 0; color: #ffffff; font-size: 20px; font-weight: bold;">RentaEquipos</td>
+        <td style="padding: 22px 28px; background: #5b35e0; border-radius: 16px 16px 0 0; color: #ffffff; font-size: 20px; font-weight: bold;"><img src="{{ asset('img/marca/logo-correo.png') }}" width="242" height="40" alt="RentaEquipos" style="display: block; border: 0;"></td>
     </tr>
     <tr>
         <td style="padding: 28px; font-size: 15px; line-height: 1.55;">

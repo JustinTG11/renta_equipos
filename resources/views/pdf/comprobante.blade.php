@@ -29,7 +29,7 @@
         default => null,
     };
 
-    $logo = 'data:image/svg+xml;base64,'.base64_encode('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>');
+    $marca = fn (string $archivo) => 'data:image/svg+xml;base64,'.base64_encode((string) file_get_contents(public_path("img/marca/{$archivo}")));
 @endphp
 <!DOCTYPE html>
 <html lang="es">
@@ -49,8 +49,8 @@
         .banda { margin: -36px -42px 0; padding: 24px 42px 22px; background: #5b35e0; color: #fff; border-bottom: 5px solid #ff4fa3; }
         .banda td { vertical-align: middle; }
         .logo { width: 40px; height: 40px; background: #7d5cf0; border-radius: 10px; text-align: center; }
-        .logo img { width: 24px; height: 24px; margin-top: 8px; }
-        .marca { font-size: 19px; font-weight: bold; line-height: 1.2; }
+        .logo img { width: 40px; height: 40px; }
+        .nombre { width: 131px; height: 21px; }
         .tipo { font-size: 13px; font-weight: bold; }
 
         .resumen { margin-top: 18px; }
@@ -89,8 +89,8 @@
     <div class="banda">
         <table>
             <tr>
-                <td style="width: 52px"><div class="logo"><img src="{{ $logo }}" alt=""></div></td>
-                <td><div class="marca">RentaEquipos</div>Alquiler de equipos</td>
+                <td style="width: 52px"><div class="logo"><img src="{{ $marca('simbolo-blanco.svg') }}" alt=""></div></td>
+                <td><img class="nombre" src="{{ $marca('nombre-claro.svg') }}" alt="RentaEquipos"><br>Alquiler de equipos</td>
                 <td class="numero"><div class="tipo">{{ $cerrada ? 'Comprobante y liquidación' : 'Comprobante de reserva' }}</div>Emitido el {{ now()->format('d/m/Y H:i') }}</td>
             </tr>
         </table>

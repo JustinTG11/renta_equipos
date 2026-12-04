@@ -4,15 +4,13 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('titulo') · RentaEquipos</title>
+    @include('partials.iconos-pestana')
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
 </head>
 <body>
     <div class="pantalla-invitado">
         <section class="panel-bienvenida">
-            <a href="{{ route('inicio') }}" class="marca" aria-label="RentaEquipos, ir al inicio">
-                <span class="logo"><x-icono nombre="camara" tam="20" /></span>
-                <span>RentaEquipos</span>
-            </a>
+            <x-marca :ruta="route('inicio')" />
             @if ($vitrina->isNotEmpty())
                 @include('partials.vitrina')
             @endif

@@ -3,6 +3,8 @@
     $emisor = config('alquiler.emisor');
     $iva = (int) round(config('alquiler.iva') * 100);
     $metodo = $reserva->pagos->firstWhere('metodo', '!=', null)?->metodo;
+    // El símbolo va en JPG porque dompdf no dibuja degradados en SVG
+    $marca = fn (string $archivo, string $tipo) => "data:image/{$tipo};base64,".base64_encode((string) file_get_contents(public_path("img/marca/{$archivo}")));
 @endphp
 <!DOCTYPE html>
 <html lang="es">
@@ -11,99 +13,140 @@
     <title>{{ $c->tipo->etiqueta() }} {{ $c->codigo() }}</title>
     {{-- Formato RIDE del SRI. dompdf no soporta flex ni grid: se maqueta con tablas --}}
     <style>
-        @page { margin: 36px 42px 70px; }
-        body { font-family: 'DejaVu Sans', sans-serif; font-size: 9.5px; color: #1e1b3a; line-height: 1.4; }
+        @page { margin: 40px 42px 74px; }
+        body { font-family: 'DejaVu Sans', sans-serif; font-size: 9px; color: #1e1b3a; line-height: 1.4; }
         table { width: 100%; border-collapse: collapse; }
         td { vertical-align: top; }
         .suave { color: #64618a; }
         .numero { text-align: right; white-space: nowrap; }
-        .caja { padding: 14px 16px; border: 1px solid #b9b2e6; border-radius: 8px; }
-        .marca { font-size: 25px; font-weight: bold; color: #5b35e0; line-height: 1.2; }
-        .emisor { margin-top: 18px; }
-        .emisor td { padding: 5px 0; }
-        .tipo { font-size: 16px; font-weight: bold; color: #5b35e0; }
-        .dato { margin-top: 7px; }
-        .clave { font-size: 8px; }
-        .barras { width: 318px; height: 40px; margin-top: 5px; }
-        .receptor { margin-top: 12px; }
-        .receptor td { padding: 3px 0; }
-        .receptor .etiqueta { width: 200px; color: #64618a; }
-        .lista { margin-top: 12px; }
-        .lista th { text-align: left; background: #5b35e0; color: #fff; padding: 7px 8px; font-size: 8.5px; }
+        .franja { position: fixed; top: -40px; left: -42px; right: -42px; height: 9px; background: #5b35e0; }
+        .franja div { width: 150px; height: 9px; margin-left: auto; background: #ff4fa3; }
+        .rotulo { font-size: 7.5px; font-weight: bold; color: #5b35e0; text-transform: uppercase; letter-spacing: .6px; }
+
+        .simbolo { width: 50px; height: 50px; }
+        .nombre { width: 187px; height: 30px; margin-top: 3px; }
+        .emisor { margin-top: 20px; }
+        .emisor td { padding: 3px 0; }
+        .emisor .etiqueta { width: 92px; color: #64618a; }
+
+        .autorizacion { border: 1px solid #cfc8f3; border-radius: 10px; }
+        .autorizacion .titulo { padding: 10px 16px 11px; background: #5b35e0; color: #fff; border-radius: 9px 9px 0 0; }
+        .autorizacion .titulo td { vertical-align: middle; }
+        .autorizacion .tipo { font-size: 14px; font-weight: bold; }
+        .autorizacion .codigo { font-size: 12px; font-weight: bold; }
+        .autorizacion .cuerpo { padding: 9px 16px 12px; }
+        .autorizacion .cuerpo td { padding: 2px 0; }
+        .clave { font-size: 7.8px; }
+        .barras { width: 318px; height: 38px; margin-top: 8px; }
+
+        .receptor { margin-top: 16px; padding: 11px 16px 12px; background: #f7f5ff; border-radius: 10px; }
+        .receptor td { padding: 5px 12px 0 0; }
+        .receptor strong { font-size: 10.5px; }
+
+        .lista { margin-top: 16px; }
+        .lista th { text-align: left; padding: 7px 8px; font-size: 8px; color: #5b35e0; border-bottom: 2px solid #5b35e0; }
         .lista th.numero { text-align: right; }
-        .lista td { padding: 7px 8px; border: 1px solid #dcd7f5; }
+        .lista td { padding: 9px 8px; border-bottom: 1px solid #e6e2f8; }
         .lista tr { page-break-inside: avoid; }
-        .cierre { margin-top: 12px; page-break-inside: avoid; }
-        .adicional td { padding: 3px 0; }
-        .adicional .etiqueta { width: 76px; color: #64618a; }
+
+        .cierre { margin-top: 16px; page-break-inside: avoid; }
+        .bloque { padding: 11px 14px 12px; border: 1px solid #dcd7f5; border-radius: 10px; }
+        .bloque td { padding: 3px 0; }
+        .bloque .etiqueta { width: 62px; color: #64618a; }
         .pago { margin-top: 10px; }
-        .pago th { text-align: left; padding: 5px 8px; background: #f1eeff; font-size: 8.5px; }
-        .pago td, .pago th { border: 1px solid #dcd7f5; }
-        .pago td { padding: 6px 8px; }
-        .pago th.numero { text-align: right; }
-        .montos td { padding: 5px 9px; border: 1px solid #dcd7f5; }
-        .montos .total td { padding: 8px 9px 9px; font-weight: bold; font-size: 12px; color: #fff; background: #5b35e0; border-color: #5b35e0; }
-        .nota { margin-top: 12px; padding: 9px 12px 10px; background: #f1eeff; border-left: 3px solid #5b35e0; page-break-inside: avoid; }
-        .qr { width: 100px; }
-        .pie { position: fixed; bottom: -46px; left: 0; right: 0; padding-top: 8px; border-top: 1px solid #e6e4f2; text-align: center; font-size: 8px; color: #64618a; }
+        .qr { width: 96px; height: 96px; }
+        .montos td { padding: 5px 12px; border-bottom: 1px solid #e6e2f8; }
+        .total { margin-top: 8px; padding: 10px 12px 11px; background: #5b35e0; color: #fff; border-radius: 10px; }
+        .total td { vertical-align: middle; font-weight: bold; font-size: 10.5px; }
+        .total .numero { font-size: 17px; }
+
+        .completo { margin-top: 18px; padding: 12px 16px 13px; background: #f7f5ff; border-radius: 10px; page-break-inside: avoid; }
+        .completo table { margin-top: 5px; }
+        .completo td { vertical-align: middle; }
+        .completo strong { display: block; font-size: 13px; }
+        .completo .signo { width: 34px; font-size: 15px; color: #8d7be0; }
+        .completo p { margin: 8px 0 0; }
+
+        .gracias { margin-top: 20px; text-align: center; font-size: 11px; font-weight: bold; color: #5b35e0; }
+        .pie { position: fixed; bottom: -50px; left: 0; right: 0; padding-top: 9px; border-top: 1px solid #e6e2f8; font-size: 7.8px; color: #64618a; }
     </style>
 </head>
 <body>
-    <div class="pie">Emitido en ambiente de pruebas, sin validez tributaria.<br>{{ $c->tipo->etiqueta() }} {{ $c->codigo() }} · Reserva {{ $reserva->codigo }}</div>
-
+    <div class="franja"><div></div></div>
+    <div class="pie">
+        <table>
+            <tr>
+                <td><strong>{{ $emisor['nombre'] }}</strong> · {{ preg_replace('#^https?://#', '', url('/')) }}<br>Emitido en ambiente de pruebas, sin validez tributaria.</td>
+                <td class="numero">{{ $c->tipo->etiqueta() }} {{ $c->codigo() }}<br>Reserva {{ $reserva->codigo }}</td>
+            </tr>
+        </table>
+    </div>
 
     <table>
         <tr>
-            <td style="width: 318px; padding-right: 12px">
-                <div style="padding: 22px 0 22px 2px">
-                    <div class="marca">{{ $emisor['nombre'] }}</div>
-                    Alquiler de equipos por días
-                </div>
-                <div class="caja">
-                    <strong>{{ $emisor['nombre'] }}</strong>
-                    <div class="dato"><span class="suave">Dirección matriz:</span><br>{{ $emisor['direccion'] }}</div>
-                    <div class="dato"><span class="suave">Obligado a llevar contabilidad:</span> NO</div>
-                </div>
+            <td style="padding-right: 18px">
+                <table>
+                    <tr>
+                        <td style="width: 61px"><img class="simbolo" src="{{ $marca('simbolo.jpg', 'jpeg') }}" alt=""></td>
+                        <td><img class="nombre" src="{{ $marca('nombre.svg', 'svg+xml') }}" alt="{{ $emisor['nombre'] }}"><br><span class="suave">{{ $emisor['lema'] }}</span></td>
+                    </tr>
+                </table>
+                <table class="emisor">
+                    <tr><td class="etiqueta">Razón social</td><td><strong>{{ $emisor['nombre'] }}</strong></td></tr>
+                    <tr><td class="etiqueta">RUC</td><td><strong>{{ $emisor['ruc'] }}</strong></td></tr>
+                    <tr><td class="etiqueta">Dirección matriz</td><td>{{ $emisor['direccion'] }}</td></tr>
+                    <tr><td class="etiqueta">Obligado a llevar contabilidad</td><td>NO</td></tr>
+                </table>
             </td>
-            <td>
-                <div class="caja">
-                    <strong>RUC:</strong> {{ $emisor['ruc'] }}
-                    <div class="tipo">{{ mb_strtoupper($c->tipo->etiqueta()) }}</div>
-                    <strong>No. {{ $c->codigo() }}</strong>
-                    <div class="dato"><span class="suave">Número de autorización:</span><br><span class="clave">{{ $c->clave_acceso }}</span></div>
-                    <div class="dato"><span class="suave">Fecha y hora de autorización:</span> {{ $c->emitido_en->format('d/m/Y H:i:s') }}</div>
-                    <div class="dato"><span class="suave">Ambiente:</span> PRUEBAS &nbsp;&nbsp; <span class="suave">Emisión:</span> NORMAL</div>
-                    <div class="dato"><span class="suave">Clave de acceso:</span></div>
-                    <img class="barras" src="{{ $barras }}" alt="">
-                    <div class="clave" style="text-align: center">{{ $c->clave_acceso }}</div>
+            <td style="width: 352px">
+                <div class="autorizacion">
+                    <div class="titulo">
+                        <table><tr><td class="tipo">{{ mb_strtoupper($c->tipo->etiqueta()) }}</td><td class="numero codigo">No. {{ $c->codigo() }}</td></tr></table>
+                    </div>
+                    <div class="cuerpo">
+                        <span class="suave">Número de autorización</span><br><span class="clave">{{ $c->clave_acceso }}</span>
+                        <table style="margin-top: 5px">
+                            <tr><td class="suave">Fecha y hora de autorización</td><td class="numero">{{ $c->emitido_en->format('d/m/Y H:i:s') }}</td></tr>
+                            <tr><td class="suave">Ambiente</td><td class="numero">PRUEBAS</td></tr>
+                            <tr><td class="suave">Emisión</td><td class="numero">NORMAL</td></tr>
+                        </table>
+                        <div class="suave" style="margin-top: 5px">Clave de acceso</div>
+                        <img class="barras" style="margin-top: 3px" src="{{ $barras }}" alt="">
+                        <div class="clave" style="text-align: center">{{ $c->clave_acceso }}</div>
+                    </div>
                 </div>
             </td>
         </tr>
     </table>
 
-    <div class="caja receptor">
+    <div class="receptor">
+        <span class="rotulo">Datos del cliente</span>
         <table>
-            <tr><td class="etiqueta">Razón social / Nombres y apellidos</td><td><strong>{{ $c->receptor_nombre }}</strong></td></tr>
-            <tr><td class="etiqueta">Identificación ({{ $c->tipoDocumento() }})</td><td>{{ $c->receptor_documento }}</td></tr>
-            <tr><td class="etiqueta">Fecha de emisión</td><td>{{ $c->emitido_en->format('d/m/Y') }}</td></tr>
+            <tr>
+                <td style="width: 50%"><span class="suave">Razón social / Nombres y apellidos</span><br><strong>{{ $c->receptor_nombre }}</strong></td>
+                <td><span class="suave">Identificación ({{ $c->tipoDocumento() }})</span><br><strong>{{ $c->receptor_documento }}</strong></td>
+                <td><span class="suave">Fecha de emisión</span><br><strong>{{ $c->emitido_en->format('d/m/Y') }}</strong></td>
+            </tr>
             @if ($c->esNota())
-                <tr><td class="etiqueta">Comprobante que se modifica</td><td>Factura {{ $c->referencia->codigo() }} del {{ $c->referencia->emitido_en->format('d/m/Y') }}</td></tr>
-                <tr><td class="etiqueta">Razón de modificación</td><td>Cancelación de la reserva</td></tr>
+                <tr>
+                    <td><span class="suave">Comprobante que se modifica</span><br>Factura {{ $c->referencia->codigo() }} del {{ $c->referencia->emitido_en->format('d/m/Y') }}</td>
+                    <td colspan="2"><span class="suave">Razón de modificación</span><br>Cancelación de la reserva</td>
+                </tr>
             @endif
         </table>
     </div>
 
     <table class="lista">
-        <thead><tr><th>Cód. principal</th><th class="numero">Cant.</th><th>Descripción</th><th class="numero">Precio unitario</th><th class="numero">Descuento</th><th class="numero">Precio total</th></tr></thead>
+        <thead><tr><th>Cód. principal</th><th>Descripción</th><th class="numero">Cant.</th><th class="numero">Precio unitario</th><th class="numero">Descuento</th><th class="numero">Precio total</th></tr></thead>
         <tbody>
             @foreach ($lineas as $l)
                 <tr>
-                    <td style="white-space: nowrap">{{ $l['codigo'] }}</td>
-                    <td class="numero">{{ $l['cantidad'] }}</td>
+                    <td class="suave" style="white-space: nowrap">{{ $l['codigo'] }}</td>
                     <td><strong>{{ $l['descripcion'] }}</strong><br><span class="suave">{{ $l['detalle'] }}</span></td>
+                    <td class="numero">{{ $l['cantidad'] }}</td>
                     <td class="numero">{{ number_format($l['unitario'], 4) }}</td>
                     <td class="numero">{{ $n($l['descuento']) }}</td>
-                    <td class="numero">{{ $n($l['total']) }}</td>
+                    <td class="numero"><strong>{{ $n($l['total']) }}</strong></td>
                 </tr>
             @endforeach
         </tbody>
@@ -111,31 +154,30 @@
 
     <table class="cierre">
         <tr>
-            <td style="padding-right: 14px">
-                <div class="caja">
-                    <strong>Información adicional</strong>
-                    <table class="adicional" style="margin-top: 5px">
+            <td style="padding-right: 18px">
+                <div class="bloque">
+                    <table>
                         <tr>
                             <td>
-                                <table>
+                                <span class="rotulo">Información adicional</span>
+                                <table style="margin-top: 4px">
                                     <tr><td class="etiqueta">Reserva</td><td>{{ $reserva->codigo }}</td></tr>
                                     <tr><td class="etiqueta">Correo</td><td>{{ $reserva->cliente->email }}</td></tr>
                                     @if ($reserva->cliente->telefono)<tr><td class="etiqueta">Teléfono</td><td>{{ $reserva->cliente->telefono }}</td></tr>@endif
                                     <tr><td class="etiqueta">Verificar</td><td>Escanea el código QR para comparar los datos.</td></tr>
                                 </table>
                             </td>
-                            <td style="width: 100px"><img class="qr" src="{{ $qr }}" alt=""></td>
+                            <td style="width: 98px"><img class="qr" src="{{ $qr }}" alt=""></td>
                         </tr>
                     </table>
                 </div>
                 @if (! $c->esNota() && $metodo)
-                    <table class="pago">
-                        <tr><th>Forma de pago</th><th class="numero">Valor</th></tr>
-                        <tr><td>{{ $metodo->formaPagoSri() }}</td><td class="numero">{{ $n($c->total) }}</td></tr>
-                    </table>
+                    <div class="bloque pago">
+                        <table><tr><td><span class="rotulo">Forma de pago</span><br>{{ $metodo->formaPagoSri() }}</td><td class="numero"><span class="rotulo">Valor</span><br>{{ $n($c->total) }}</td></tr></table>
+                    </div>
                 @endif
             </td>
-            <td style="width: 250px">
+            <td style="width: 240px">
                 <table class="montos">
                     <tr><td>Subtotal {{ $iva }} %</td><td class="numero">{{ $n($c->subtotal) }}</td></tr>
                     <tr><td>Subtotal 0 %</td><td class="numero">0.00</td></tr>
@@ -143,18 +185,27 @@
                     <tr><td>Total descuento</td><td class="numero">{{ $n(array_sum(array_column($lineas, 'descuento'))) }}</td></tr>
                     <tr><td>IVA {{ $iva }} %</td><td class="numero">{{ $n($c->iva) }}</td></tr>
                     @unless ($c->esNota())<tr><td>Propina</td><td class="numero">0.00</td></tr>@endunless
-                    <tr class="total"><td>Valor total (USD)</td><td class="numero">$ {{ $n($c->total) }}</td></tr>
                 </table>
+                <div class="total"><table><tr><td>VALOR TOTAL</td><td class="numero">$ {{ $n($c->total) }}</td></tr></table></div>
             </td>
         </tr>
     </table>
 
-    <div class="nota">
-        @if ($c->esNota())
-            El depósito de garantía de $ {{ $n($reserva->total_deposito) }} también se devuelve. No aparece en el total porque nunca se facturó.
-        @else
-            Además pagaste un <strong>depósito de garantía de $ {{ $n($reserva->total_deposito) }}</strong>. No se factura porque no es una venta: se te devuelve si entregas a tiempo y sin daños.
-        @endif
+    {{-- El cliente paga más de lo que dice la factura: aquí se explica la diferencia --}}
+    <div class="completo">
+        <span class="rotulo">{{ $c->esNota() ? 'Lo que te devolvemos' : 'Lo que pagaste en total' }}</span>
+        <table>
+            <tr>
+                <td><span class="suave">{{ $c->esNota() ? 'Alquiler (esta nota)' : 'Alquiler (esta factura)' }}</span><strong>$ {{ $n($c->total) }}</strong></td>
+                <td class="signo">+</td>
+                <td><span class="suave">Depósito de garantía</span><strong>$ {{ $n($reserva->total_deposito) }}</strong></td>
+                <td class="signo">=</td>
+                <td><span class="suave">{{ $c->esNota() ? 'Total devuelto' : 'Total pagado' }}</span><strong style="color: #5b35e0">$ {{ $n((float) $c->total + (float) $reserva->total_deposito) }}</strong></td>
+            </tr>
+        </table>
+        <p class="suave">{{ $c->esNota() ? 'El depósito no aparece en la nota de crédito porque nunca se facturó.' : 'El depósito no se factura porque no es una venta: se te devuelve si entregas a tiempo y sin daños.' }}</p>
     </div>
+
+    @unless ($c->esNota())<div class="gracias">¡Gracias por alquilar con {{ $emisor['nombre'] }}!</div>@endunless
 </body>
 </html>

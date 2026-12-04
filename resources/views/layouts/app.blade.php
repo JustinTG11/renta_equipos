@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('titulo', 'Inicio') · RentaEquipos</title>
+    @include('partials.iconos-pestana')
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
 </head>
 <body>
@@ -12,10 +13,7 @@
     <div class="app">
         <aside class="menu">
           <div class="menu-interior">
-            <a href="{{ route('dashboard') }}" class="marca">
-                <span class="logo"><x-icono nombre="camara" tam="20" /></span>
-                <span>RentaEquipos<small>Alquiler de equipos</small></span>
-            </a>
+            <x-marca :ruta="route('dashboard')" lema />
 
             <nav class="menu-links" aria-label="Menú principal">
                 <div class="menu-titulo">General</div>
