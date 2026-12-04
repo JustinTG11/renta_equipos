@@ -27,8 +27,7 @@ class InicioController extends Controller
                 ->when($categoria, fn ($q) => $q->where('categoria_id', $categoria->id))
                 ->orderBy('categoria_id')->orderBy('nombre')->limit(12)->get(),
             'ocupadosHoy' => Equipo::idsOcupadosHoy(),
-            // Una foto por categoría para la portada
-            'portada' => (clone $disponibles)->whereNotNull('imagen')->orderBy('id')->get()->unique('categoria_id')->take(4)->values(),
+            'portada' => Equipo::portada(),
             'ejemplo' => (clone $disponibles)->orderBy('id')->first(),
         ]);
     }

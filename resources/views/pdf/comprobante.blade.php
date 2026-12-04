@@ -1,6 +1,35 @@
 @php
+    use App\Enums\EstadoReserva;
+
     $soles = fn ($monto) => 'S/ '.number_format((float) $monto, 2);
-    $estado = $reserva->estado->value;
+    $dias = fn ($n) => $n.($n == 1 ? ' día' : ' días');
+    $estado = $reserva->estado;
+    $cerrada = $estado === EstadoReserva::CERRADA;
+    $cancelada = $estado === EstadoReserva::CANCELADA;
+    $deuda = (float) $reserva->monto_deuda;
+    $recojo = $reserva->fecha_inicio->format('d/m/Y');
+    $devolucion = $reserva->fecha_fin->format('d/m/Y');
+
+    // Mismos colores que las etiquetas de la web (public/css/app.css)
+    [$tinta, $fondo] = match ($estado->color()) {
+        'verde' => ['#047857', '#d1fae5'],
+        'rojo' => ['#be123c', '#ffe4e6'],
+        'amarillo' => ['#a16207', '#fef3c7'],
+        'azul' => ['#1d4ed8', '#dbeafe'],
+        'morado' => ['#6d28d9', '#ede9fe'],
+        'naranja' => ['#c2410c', '#ffedd5'],
+        default => ['#4b5563', '#eef0f4'],
+    };
+
+    $siguiente = match ($estado) {
+        EstadoReserva::CONFIRMADA => "Recoge tus equipos en el almacén desde el {$recojo}. Devuélvelos hasta el {$devolucion} para no pagar multa.",
+        EstadoReserva::EN_CURSO => "Devuelve los equipos hasta el {$devolucion}. Por cada día de atraso se cobra ".config('alquiler.factor_multa_retraso').' veces la tarifa diaria de cada equipo.',
+        EstadoReserva::RETRASADA => "La fecha de devolución ya pasó ({$devolucion}). Devuelve los equipos cuanto antes: la multa aumenta cada día.",
+        EstadoReserva::DEVUELTA => 'El almacén está revisando los equipos. Al terminar, se calcula cuánto del depósito se te devuelve.',
+        default => null,
+    };
+
+    $logo = 'data:image/svg+xml;base64,'.base64_encode('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>');
 @endphp
 <!DOCTYPE html>
 <html lang="es">
@@ -9,107 +38,161 @@
     <title>Comprobante {{ $reserva->codigo }}</title>
     {{-- dompdf no soporta flex ni grid: se maqueta con tablas --}}
     <style>
-        @page { margin: 36px 42px 60px; }
-        body { font-family: 'DejaVu Sans', sans-serif; font-size: 10.5px; color: #1e1b3a; line-height: 1.4; }
+        @page { margin: 36px 42px 64px; }
+        body { font-family: 'DejaVu Sans', sans-serif; font-size: 10px; color: #1e1b3a; line-height: 1.4; }
         table { width: 100%; border-collapse: collapse; }
-        h2 { font-size: 12px; margin: 20px 0 6px; color: #5b3fd6; }
+        td { vertical-align: top; }
+        h2 { font-size: 12px; margin: 20px 0 7px; }
         .suave { color: #64618a; }
         .numero { text-align: right; white-space: nowrap; }
-        .encabezado { border-bottom: 2px solid #6d4aff; }
-        .encabezado td { padding-bottom: 12px; vertical-align: top; }
-        .marca { font-size: 19px; font-weight: bold; color: #6d4aff; }
-        .codigo { font-size: 13px; font-weight: bold; }
-        .datos { margin-top: 14px; }
-        .datos td { width: 50%; vertical-align: top; padding: 0 12px 0 0; }
-        .lista th { text-align: left; background: #f1eeff; padding: 6px 8px; font-size: 9.5px; }
+
+        .banda { margin: -36px -42px 0; padding: 24px 42px 22px; background: #5b35e0; color: #fff; border-bottom: 5px solid #ff4fa3; }
+        .banda td { vertical-align: middle; }
+        .logo { width: 40px; height: 40px; background: #7d5cf0; border-radius: 10px; text-align: center; }
+        .logo img { width: 24px; height: 24px; margin-top: 8px; }
+        .marca { font-size: 19px; font-weight: bold; line-height: 1.2; }
+        .tipo { font-size: 13px; font-weight: bold; }
+
+        .resumen { margin-top: 18px; }
+        .codigo { font-size: 17px; font-weight: bold; line-height: 1.3; }
+        .estado { display: inline-block; margin-top: 5px; padding: 4px 12px 5px; border-radius: 10px; font-weight: bold; color: {{ $tinta }}; background: {{ $fondo }}; }
+
+        .fichas { margin-top: 14px; border: 1px solid #dcd7f5; background: #faf9ff; }
+        .fichas td { width: 25%; padding: 10px 12px 11px; border-right: 1px solid #dcd7f5; }
+        .fichas td.ultima { border-right: 0; }
+        .fichas strong { display: block; font-size: 13px; }
+
+        .lista th { text-align: left; background: #f1eeff; padding: 6px 8px; font-size: 9px; }
         .lista th.numero { text-align: right; }
-        .lista td { padding: 6px 8px; border-bottom: 1px solid #e6e4f2; vertical-align: top; }
+        .lista td { padding: 8px; border-bottom: 1px solid #e6e4f2; vertical-align: middle; }
         .lista tr { page-break-inside: avoid; }
-        .montos { width: 55%; margin-left: 45%; page-break-inside: avoid; }
-        .montos td { padding: 4px 8px; }
-        .montos .total td { border-top: 1px solid #6d4aff; font-weight: bold; font-size: 12px; padding-top: 7px; }
-        .pie { position: fixed; bottom: -36px; left: 0; right: 0; text-align: center; font-size: 8.5px; color: #64618a; }
+        .lista .foto { width: 58px; padding-right: 2px; }
+        .lista .foto img { width: 56px; border-radius: 5px; }
+
+        .cuentas { margin-top: 18px; page-break-inside: avoid; }
+        .cuentas .izquierda { width: 47%; padding-right: 22px; }
+        .montos td { padding: 4px 10px; }
+        .montos .total td { padding: 9px 10px 10px; font-weight: bold; font-size: 13px; color: #fff; background: #5b35e0; }
+        .montos .total.verde td { background: #047857; }
+        .montos .total.rojo td { background: #be123c; }
+        .montos .aire td { padding: 0; height: 6px; }
+        .nota { padding: 10px 12px 11px; background: #f1eeff; border-left: 3px solid #5b35e0; }
+        .nota + .nota { margin-top: 8px; }
+        .nota strong { display: block; margin-bottom: 2px; }
+        .bloque { page-break-inside: avoid; }
+        .pie { position: fixed; bottom: -40px; left: 0; right: 0; padding-top: 8px; border-top: 1px solid #e6e4f2; text-align: center; font-size: 8px; color: #64618a; }
     </style>
 </head>
 <body>
-    <div class="pie">Documento interno de RentaEquipos. No reemplaza a una boleta o factura electrónica.</div>
+    <div class="pie">Documento interno de RentaEquipos. No reemplaza a una boleta o factura electrónica.<br>{{ $reserva->codigo }} · Emitido el {{ now()->format('d/m/Y H:i') }}</div>
 
-    <table class="encabezado">
-        <tr>
-            <td><div class="marca">RentaEquipos</div><span class="suave">Alquiler de equipos</span></td>
-            <td class="numero">
-                <div class="codigo">{{ $estado === 'CERRADA' ? 'Comprobante y liquidación' : 'Comprobante de reserva' }}</div>
-                {{ $reserva->codigo }}<br>
-                <span class="suave">Emitido el {{ now()->format('d/m/Y H:i') }}</span>
-            </td>
-        </tr>
-    </table>
+    <div class="banda">
+        <table>
+            <tr>
+                <td style="width: 52px"><div class="logo"><img src="{{ $logo }}" alt=""></div></td>
+                <td><div class="marca">RentaEquipos</div>Alquiler de equipos</td>
+                <td class="numero"><div class="tipo">{{ $cerrada ? 'Comprobante y liquidación' : 'Comprobante de reserva' }}</div>Emitido el {{ now()->format('d/m/Y H:i') }}</td>
+            </tr>
+        </table>
+    </div>
 
-    <table class="datos">
+    <table class="resumen">
         <tr>
             <td>
-                <strong>Cliente</strong><br>
-                {{ $reserva->cliente->name }}<br>
+                <span class="suave">Código de reserva</span>
+                <div class="codigo">{{ $reserva->codigo }}</div>
+                <span class="estado">{{ $estado->etiqueta() }}</span>
+            </td>
+            <td class="numero">
+                <span class="suave">Cliente</span><br>
+                <strong style="font-size: 13px">{{ $reserva->cliente->name }}</strong><br>
                 DNI {{ $reserva->cliente->dni }}<br>
                 {{ $reserva->cliente->email }}
             </td>
-            <td>
-                <strong>Alquiler</strong><br>
-                Estado: {{ $reserva->estado->etiqueta() }}<br>
-                Recojo: {{ $reserva->fecha_inicio->format('d/m/Y') }}<br>
-                Devolución: {{ $reserva->fecha_fin->format('d/m/Y') }} ({{ $reserva->dias }} día/s)
-            </td>
         </tr>
     </table>
 
-    <h2>Equipos</h2>
+    <table class="fichas">
+        <tr>
+            <td><span class="suave">Recojo</span><strong>{{ $recojo }}</strong></td>
+            <td><span class="suave">Devolución</span><strong>{{ $devolucion }}</strong></td>
+            <td><span class="suave">Duración</span><strong>{{ $dias($reserva->dias) }}</strong></td>
+            <td class="ultima"><span class="suave">Equipos</span><strong>{{ $reserva->items->count() }}</strong></td>
+        </tr>
+    </table>
+
+    <h2>Equipos alquilados</h2>
     <table class="lista">
-        <thead><tr><th>Equipo</th><th>Serie</th><th class="numero">Tarifa diaria</th><th class="numero">Depósito</th><th class="numero">Subtotal</th></tr></thead>
+        <thead><tr><th colspan="2">Equipo</th><th class="numero">Por día</th><th class="numero">Días</th><th class="numero">Alquiler</th><th class="numero">Depósito</th></tr></thead>
         <tbody>
             @foreach ($reserva->items as $item)
+                @php($foto = $item->equipo->imagenParaPdf())
                 <tr>
-                    <td>
-                        {{ $item->equipo->nombre }}
+                    @if ($foto)
+                        <td class="foto"><img src="{{ $foto }}" alt=""></td>
+                    @endif
+                    <td @if (! $foto) colspan="2" @endif>
+                        <strong>{{ $item->equipo->nombre }}</strong><br>
+                        <span class="suave">Serie {{ $item->equipo->numero_serie }}</span>
                         @foreach ($item->inspeccion?->danos ?? [] as $dano)
-                            <br><span class="suave">Daño: {{ $dano->descripcion }} ({{ $soles($dano->costo) }})</span>
+                            <br><span style="color: #be123c">Daño: {{ $dano->descripcion }} ({{ $soles($dano->costo) }})</span>
                         @endforeach
                     </td>
-                    <td>{{ $item->equipo->numero_serie }}</td>
                     <td class="numero">{{ $soles($item->tarifa_aplicada) }}</td>
-                    <td class="numero">{{ $soles($item->deposito_aplicado) }}</td>
+                    <td class="numero">{{ $reserva->dias }}</td>
                     <td class="numero">{{ $soles($item->subtotal) }}</td>
+                    <td class="numero">{{ $soles($item->deposito_aplicado) }}</td>
                 </tr>
             @endforeach
         </tbody>
     </table>
 
-    <table class="montos" style="margin-top: 10px">
-        <tr><td>Subtotal</td><td class="numero">{{ $soles($reserva->subtotal) }}</td></tr>
-        @if ((float) $reserva->descuento > 0)
-            <tr><td>Descuento</td><td class="numero">− {{ $soles($reserva->descuento) }}</td></tr>
-        @endif
-        <tr><td>Alquiler</td><td class="numero">{{ $soles($reserva->total_alquiler) }}</td></tr>
-        <tr><td>Depósito de garantía</td><td class="numero">{{ $soles($reserva->total_deposito) }}</td></tr>
-        <tr class="total"><td>Total pagado</td><td class="numero">{{ $soles($reserva->totalAPagar()) }}</td></tr>
+    <table class="cuentas">
+        <tr>
+            <td class="izquierda">
+                @if ($siguiente)
+                    <div class="nota"><strong>Qué sigue</strong>{{ $siguiente }}</div>
+                @endif
+                @if (in_array($estado, [EstadoReserva::CONFIRMADA, EstadoReserva::EN_CURSO], true))
+                    <div class="nota"><strong>Tu depósito es una garantía</strong>Se te devuelven los {{ $soles($reserva->total_deposito) }} completos si entregas a tiempo y sin daños.</div>
+                @elseif ($cancelada)
+                    <div class="nota"><strong>Reserva cancelada</strong>Se canceló el {{ $reserva->cancelado_en?->format('d/m/Y H:i') }}.</div>
+                @elseif ($cerrada)
+                    <div class="nota"><strong>Cómo se calcula</strong>Del depósito se descuentan la multa por atraso y los daños. {{ $deuda > 0 ? 'Como no alcanzó, la diferencia queda como deuda.' : 'El resto se devuelve al cliente.' }}</div>
+                @endif
+            </td>
+            <td>
+                <table class="montos">
+                    @if ((float) $reserva->descuento > 0)
+                        <tr><td>Alquiler sin descuento</td><td class="numero">{{ $soles($reserva->subtotal) }}</td></tr>
+                        <tr><td>Descuento por {{ $dias($reserva->dias) }}</td><td class="numero">− {{ $soles($reserva->descuento) }}</td></tr>
+                    @endif
+                    <tr><td>Alquiler</td><td class="numero">{{ $soles($reserva->total_alquiler) }}</td></tr>
+                    <tr><td>Depósito de garantía</td><td class="numero">{{ $soles($reserva->total_deposito) }}</td></tr>
+                    <tr class="aire"><td colspan="2"></td></tr>
+                    <tr class="total"><td>Total pagado</td><td class="numero">{{ $soles($reserva->totalAPagar()) }}</td></tr>
+                </table>
+            </td>
+        </tr>
     </table>
 
-    @if ($estado === 'CERRADA')
-        <h2>Liquidación del depósito</h2>
-        <table class="montos">
-            <tr><td>Depósito</td><td class="numero">{{ $soles($reserva->total_deposito) }}</td></tr>
-            <tr><td>Multa ({{ $reserva->dias_atraso }} día/s de atraso)</td><td class="numero">− {{ $soles($reserva->multa_retraso) }}</td></tr>
-            <tr><td>Daños</td><td class="numero">− {{ $soles($reserva->costo_danos) }}</td></tr>
-            @if ((float) $reserva->monto_deuda > 0)
-                <tr class="total"><td>Deuda generada</td><td class="numero">{{ $soles($reserva->monto_deuda) }}</td></tr>
-            @else
-                <tr class="total"><td>Reembolso al cliente</td><td class="numero">{{ $soles($reserva->monto_reembolso) }}</td></tr>
-            @endif
-        </table>
-    @elseif ($estado === 'CANCELADA')
-        <h2>Cancelación</h2>
-        <table class="montos">
-            <tr class="total"><td>Reembolso al cliente</td><td class="numero">{{ $soles($reserva->monto_reembolso) }}</td></tr>
-        </table>
+    @if ($cerrada || $cancelada)
+        <div class="bloque">
+            <h2>{{ $cerrada ? 'Liquidación del depósito' : 'Devolución por cancelación' }}</h2>
+            <table class="montos">
+                @if ($cerrada)
+                    <tr><td>Depósito de garantía</td><td class="numero">{{ $soles($reserva->total_deposito) }}</td></tr>
+                    <tr><td>Multa por atraso ({{ $dias($reserva->dias_atraso) }})</td><td class="numero">− {{ $soles($reserva->multa_retraso) }}</td></tr>
+                    <tr><td>Daños</td><td class="numero">− {{ $soles($reserva->costo_danos) }}</td></tr>
+                    <tr class="aire"><td colspan="2"></td></tr>
+                @endif
+                @if ($deuda > 0)
+                    <tr class="total rojo"><td>Deuda generada</td><td class="numero">{{ $soles($deuda) }}</td></tr>
+                @else
+                    <tr class="total verde"><td>Reembolso al cliente</td><td class="numero">{{ $soles($reserva->monto_reembolso) }}</td></tr>
+                @endif
+            </table>
+        </div>
     @endif
 
     <h2>Movimientos de dinero</h2>

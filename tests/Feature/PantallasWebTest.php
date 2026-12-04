@@ -329,6 +329,32 @@ class PantallasWebTest extends TestCase
             ->assertSee('Reembolso al cliente')->assertSee('S/ 60.00');
     }
 
+    public function test_el_login_muestra_una_foto_por_categoria(): void
+    {
+        $this->get('/login')->assertOk()->assertDontSee('id="vitrina"', false);
+
+        $con = Equipo::factory()->create(['nombre' => 'Cámara con foto', 'imagen' => 'equipos/a.jpg']);
+        Equipo::factory()->create(['nombre' => 'Otra de la misma categoría', 'imagen' => 'equipos/b.jpg', 'categoria_id' => $con->categoria_id]);
+        Equipo::factory()->create(['nombre' => 'Taladro sin foto']);
+
+        foreach (['/login', '/registro'] as $url) {
+            $this->get($url)->assertOk()->assertSee('Cámara con foto')->assertSee('equipos/a.jpg')
+                ->assertDontSee('Otra de la misma categoría')->assertDontSee('Taladro sin foto');
+        }
+    }
+
+    public function test_el_comprobante_incluye_la_foto_solo_si_es_jpg(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('equipos/a.jpg', file_get_contents(database_path('seeders/imagenes/RE-1001.jpg')));
+        Storage::disk('public')->put('equipos/b.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='));
+
+        $this->assertStringStartsWith('data:image/jpeg;base64,', (string) Equipo::factory()->make(['imagen' => 'equipos/a.jpg'])->imagenParaPdf());
+        foreach (['equipos/b.png', 'equipos/no-existe.jpg', null] as $imagen) {
+            $this->assertNull(Equipo::factory()->make(['imagen' => $imagen])->imagenParaPdf());
+        }
+    }
+
     private function reservaDevuelta(): Reserva
     {
         $cliente = User::factory()->create();

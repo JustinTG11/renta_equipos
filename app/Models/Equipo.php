@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 
 class Equipo extends Model
 {
@@ -39,6 +40,29 @@ class Equipo extends Model
     public function imagenUrl(): ?string
     {
         return $this->imagen ? asset('storage/'.$this->imagen) : null;
+    }
+
+    /** Foto incrustada para el comprobante. Solo JPG: dompdf necesita la extensión GD para los demás formatos. */
+    public function imagenParaPdf(): ?string
+    {
+        $ruta = $this->imagen ? Storage::disk('public')->path($this->imagen) : null;
+
+        if (! $ruta || ! is_file($ruta) || (@getimagesize($ruta)[2] ?? null) !== IMAGETYPE_JPEG) {
+            return null;
+        }
+
+        return 'data:image/jpeg;base64,'.base64_encode((string) file_get_contents($ruta));
+    }
+
+    /**
+     * Un equipo disponible con foto por categoría, para la portada y el login.
+     *
+     * @return Collection<int, self>
+     */
+    public static function portada(): Collection
+    {
+        return self::with('categoria')->where('estado', EstadoEquipo::DISPONIBLE)->whereNotNull('imagen')
+            ->orderBy('id')->get()->unique('categoria_id')->take(4)->values()->toBase();
     }
 
     /**

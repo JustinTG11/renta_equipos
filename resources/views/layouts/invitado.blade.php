@@ -17,12 +17,9 @@
                 <h1>Alquila el equipo que necesitas, cuando lo necesitas.</h1>
                 <p>Cámaras, herramientas, instrumentos y sonido. Reserva en línea, paga al instante y recoge en el almacén.</p>
             </div>
-            <div class="burbujas">
-                <span class="burbuja"><x-icono nombre="camara" /> Cámaras</span>
-                <span class="burbuja"><x-icono nombre="herramienta" /> Herramientas</span>
-                <span class="burbuja"><x-icono nombre="musica" /> Instrumentos</span>
-                <span class="burbuja"><x-icono nombre="parlante" /> Sonido</span>
-            </div>
+            @if ($vitrina->isNotEmpty())
+                @include('partials.vitrina')
+            @endif
         </section>
 
         <section class="panel-formulario">

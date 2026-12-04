@@ -433,6 +433,7 @@ input[type=checkbox] { accent-color: var(--primario); width: 16px; height: 16px;
     .panel-bienvenida { padding: 32px 24px; }
     .panel-bienvenida h1 { font-size: 1.8rem; }
     .panel-bienvenida .burbujas { display: none; }
+    .panel-bienvenida p { display: none; }
 }
 
 /* ================= Celular: el menú pasa arriba ================= */
@@ -617,3 +618,30 @@ table.calendario { width: 100%; table-layout: fixed; border-collapse: collapse; 
     .equipo-portada.con-foto { animation: none; }
 }
 .columna-mes abbr { text-decoration: none; }
+
+/* ================= Fotos animadas del login ================= */
+.vitrina { width: min(100%, 680px); }
+.vitrina-marco { position: relative; overflow: hidden; height: clamp(240px, 42vh, 440px); border-radius: 22px; border: 5px solid rgba(255, 255, 255, .95); background: #2b1a66; box-shadow: 0 24px 50px rgba(27, 20, 70, .4); animation: flotar 6s ease-in-out infinite alternate; }
+.vitrina-foto { position: absolute; inset: 0; margin: 0; opacity: 0; visibility: hidden; transition: opacity .9s, visibility .9s; }
+.vitrina-foto.activa { opacity: 1; visibility: visible; }
+.vitrina-foto img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 5s ease-out; }
+.vitrina-foto.activa img { transform: scale(1.1); }
+.vitrina-foto figcaption { position: absolute; inset: auto 0 0; padding: 48px 70px 16px 18px; font-size: 14.5px; background: linear-gradient(transparent, rgba(15, 10, 45, .9)); }
+.vitrina-foto b { display: block; font-size: 17px; }
+.vitrina-pausa { position: absolute; right: 12px; bottom: 12px; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; color: #1b1446; background: rgba(255, 255, 255, .92); cursor: pointer; }
+.vitrina-pausa[hidden] { display: none; }
+.vitrina-pausa .seguir, .en-pausa .pausa { display: none; }
+.en-pausa .vitrina-pausa .seguir { display: inline; }
+.en-pausa .vitrina-marco { animation-play-state: paused; }
+button.burbuja { border: 0; color: #fff; font-family: inherit; cursor: pointer; transition: background .3s, color .3s; }
+button.burbuja:hover { background: rgba(255, 255, 255, .28); }
+button.burbuja[aria-pressed="true"] { background: #fff; color: #5232d6; }
+button.burbuja[aria-pressed="true"] .icono { background: #ede9fe; }
+.panel-bienvenida :is(a, button):focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@keyframes flotar { from { transform: translateY(-6px); } to { transform: translateY(8px); } }
+@media (max-width: 1000px) {
+    .panel-bienvenida { gap: 26px; }
+    .vitrina { width: min(100%, 420px); }
+    .vitrina-marco { height: clamp(190px, 34vw, 270px); }
+}
+@media (prefers-reduced-motion: reduce) { .vitrina-marco { animation: none; } }

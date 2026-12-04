@@ -2,10 +2,12 @@
 
 namespace App\Providers;
 
+use App\Models\Equipo;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +21,9 @@ class AppServiceProvider extends ServiceProvider
     {
         // Paginación de las pantallas web con HTML simple (estilos en public/css/app.css)
         Paginator::defaultView('partials.paginacion');
+
+        // Fotos animadas del login y el registro
+        View::composer('layouts.invitado', fn ($vista) => $vista->with('vitrina', Equipo::portada()));
 
         // RNF-05: 60 peticiones por minuto por usuario
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->id ?: $request->ip()));
