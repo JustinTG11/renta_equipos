@@ -111,6 +111,7 @@ Prioridad: **Alta** = imprescindible, **Media** = importante, **Baja** = deseabl
 | RF-40 | El administrador debe poder registrar y editar equipos, cambiar su estado, bloquear usuarios y ver los reportes en pantalla. | Admin | Media |
 | RF-41 | El sistema debe incluir datos de demostración con reservas en todos los estados del flujo. | Sistema | Baja |
 | RF-42 | El administrador debe poder subir, cambiar y quitar la foto de cada equipo (JPG, PNG o WEBP de hasta 3 MB), desde la web o la API. El catálogo muestra la foto; si no hay, un ícono según la categoría. Al reemplazar una foto se borra la anterior. | Admin | Baja |
+| RF-43 | El cliente (solo sus reservas) y el personal deben poder descargar un comprobante en PDF de las reservas pagadas, con los equipos, montos y movimientos; si la reserva está cerrada, incluye la liquidación. No reemplaza a una boleta o factura electrónica. | Cliente | Media |
 
 ---
 
@@ -259,6 +260,7 @@ Juan alquila una cámara Sony (tarifa S/ 80 por día, depósito S/ 500, valor de
 | RNF-05 | `AppServiceProvider` (limitadores `api` y `login`) | — |
 | RNF-08 | `lockForUpdate()` en `ReservaService::crear` | Prueba manual: 10 peticiones simultáneas → 1 creada, 9 rechazadas con 409 |
 | RNF-11 | `lang/es/validation.php`, `bootstrap/app.php` | — |
-| RF-36 a RF-40 | `app/Http/Controllers/Web/*`, `resources/views/*`, `routes/web.php` | `tests/Feature/PantallasWebTest.php` (12 pruebas) |
+| RF-36 a RF-40 | `app/Http/Controllers/Web/*`, `resources/views/*`, `routes/web.php` | `tests/Feature/PantallasWebTest.php` (14 pruebas) |
 | RF-41 | `database/seeders/ReservasDemoSeeder.php` | `test_el_seeder_crea_reservas_de_demostracion_en_todos_los_estados` |
 | RF-42 | `app/Services/ImagenEquipoService.php`, comando `equipos:cargar-fotos`, `database/seeders/imagenes/` | `tests/Feature/ImagenEquipoTest.php` (4 pruebas) |
+| RF-43 | `Web\ReservaController@comprobante`, `resources/views/pdf/comprobante.blade.php` (librería `barryvdh/laravel-dompdf`) | `test_el_comprobante_en_pdf_…`, `test_el_comprobante_muestra_la_liquidacion_…` |

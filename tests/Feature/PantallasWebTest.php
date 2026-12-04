@@ -200,6 +200,39 @@ class PantallasWebTest extends TestCase
         $this->assertSame(7, Reserva::count());
     }
 
+    public function test_el_comprobante_en_pdf_solo_existe_si_se_pago_y_solo_lo_ven_el_dueno_y_el_personal(): void
+    {
+        $cliente = User::factory()->create();
+        $this->actingAs($cliente)->post('/reservas', [
+            'equipos' => [Equipo::factory()->create()->id], 'fecha_inicio' => '2027-03-05', 'fecha_fin' => '2027-03-08',
+        ]);
+        $reserva = Reserva::firstOrFail();
+        $url = "/reservas/{$reserva->id}/comprobante";
+
+        $this->get($url)->assertRedirect("/reservas/{$reserva->id}")->assertSessionHas('error');
+        $this->get("/reservas/{$reserva->id}")->assertDontSee('Descargar comprobante');
+
+        $this->post("/reservas/{$reserva->id}/pagar", ['metodo' => 'YAPE', 'referencia' => 'OP-123']);
+        $this->get("/reservas/{$reserva->id}")->assertSee('Descargar comprobante');
+        $pdf = $this->get($url)->assertOk()->assertHeader('content-type', 'application/pdf')->assertDownload("comprobante-{$reserva->codigo}.pdf");
+        $this->assertStringStartsWith('%PDF-', $pdf->getContent());
+
+        $this->actingAs(User::factory()->empleado()->create())->get($url)->assertOk();
+        $this->actingAs(User::factory()->create())->get($url)->assertForbidden();
+    }
+
+    public function test_el_comprobante_muestra_la_liquidacion_del_ejemplo_de_juan(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $reserva = Reserva::where('multa_retraso', 240)->firstOrFail();
+
+        $this->view('pdf.comprobante', ['reserva' => $reserva])
+            ->assertSee($reserva->codigo)
+            ->assertSee('Total pagado')->assertSee('S/ 740.00')
+            ->assertSee('Rayón superficial en el lente')
+            ->assertSee('Reembolso al cliente')->assertSee('S/ 60.00');
+    }
+
     private function reservaDevuelta(): Reserva
     {
         $cliente = User::factory()->create();

@@ -124,6 +124,10 @@
                 @elseif ($estado === 'CANCELADA')
                     <div class="aviso info" style="margin-top: 16px"><x-icono nombre="devolver" /> Reembolsado: S/ {{ number_format((float) $reserva->monto_reembolso, 2) }}</div>
                 @endif
+
+                @if ($reserva->tieneComprobante())
+                    <a href="{{ route('reservas.comprobante', $reserva) }}" class="boton secundario ancho" style="margin-top: 20px"><x-icono nombre="etiqueta" tam="18" /> Descargar comprobante (PDF)</a>
+                @endif
             </div>
 
             {{-- Acciones --}}

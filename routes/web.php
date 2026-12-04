@@ -40,6 +40,7 @@ Route::middleware('auth')->group(function () {
 
     // Cliente (las suyas) y personal
     Route::get('reservas/{reserva}', [ReservaController::class, 'show'])->name('reservas.show');
+    Route::get('reservas/{reserva}/comprobante', [ReservaController::class, 'comprobante'])->name('reservas.comprobante');
     Route::post('reservas/{reserva}/cancelar', [ReservaController::class, 'cancelar'])->name('reservas.cancelar');
 
     // Empleado y administrador

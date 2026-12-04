@@ -12,8 +12,10 @@ use App\Http\Requests\PagarRequest;
 use App\Models\Equipo;
 use App\Models\Reserva;
 use App\Services\ReservaService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -55,6 +57,21 @@ class ReservaController extends Controller
             'reserva' => $reserva->load(['cliente', 'items.equipo.categoria', 'items.inspeccion.danos', 'pagos', 'historial.usuario']),
             'metodos' => MetodoPago::cases(),
         ]);
+    }
+
+    /** RF-43: comprobante en PDF, con la liquidación si la reserva ya se cerró. */
+    public function comprobante(Reserva $reserva): Response|RedirectResponse
+    {
+        Gate::authorize('view', $reserva);
+
+        if (! $reserva->tieneComprobante()) {
+            return redirect()->route('reservas.show', $reserva)->with('error', 'El comprobante estará disponible cuando la reserva esté pagada.');
+        }
+
+        return Pdf::loadView('pdf.comprobante', ['reserva' => $reserva->load(['cliente', 'items.equipo', 'items.inspeccion.danos', 'pagos'])])
+            ->setPaper('a4')
+            ->setOption('isFontSubsettingEnabled', true) // incluye solo las letras usadas: archivo más liviano
+            ->download("comprobante-{$reserva->codigo}.pdf");
     }
 
     public function pagar(PagarRequest $request, Reserva $reserva): RedirectResponse

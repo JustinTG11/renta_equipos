@@ -55,6 +55,12 @@ class Reserva extends Model
         return $this->hasMany(HistorialEstado::class)->orderBy('id');
     }
 
+    /** RF-43: solo hay comprobante si la reserva se pagó (aunque después se cancele). */
+    public function tieneComprobante(): bool
+    {
+        return $this->pagado_en !== null;
+    }
+
     public function totalAPagar(): float
     {
         return round((float) $this->total_alquiler + (float) $this->total_deposito, 2);
