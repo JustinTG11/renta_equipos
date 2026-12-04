@@ -1,0 +1,168 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\EstadoEquipo;
+use App\Enums\EstadoReserva;
+use App\Models\Equipo;
+use App\Models\Reserva;
+use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+/** Pruebas de las pantallas web (Blade) con sesión de navegador. */
+class PantallasWebTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo(Carbon::parse('2027-03-01 10:00:00'));
+    }
+
+    public function test_un_invitado_es_enviado_al_login(): void
+    {
+        $this->get('/dashboard')->assertRedirect('/login');
+        $this->get('/login')->assertOk()->assertSee('Iniciar sesión');
+    }
+
+    public function test_login_correcto_e_incorrecto(): void
+    {
+        $usuario = User::factory()->create(['email' => 'ana@test.com']);
+
+        $this->post('/login', ['email' => 'ana@test.com', 'password' => 'mal'])
+            ->assertRedirect()->assertSessionHas('error', 'Correo o contraseña incorrectos.');
+        $this->assertGuest();
+
+        $this->post('/login', ['email' => 'ana@test.com', 'password' => 'password'])->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($usuario);
+    }
+
+    public function test_un_usuario_bloqueado_no_puede_entrar(): void
+    {
+        User::factory()->create(['email' => 'b@test.com', 'bloqueado' => true]);
+
+        $this->post('/login', ['email' => 'b@test.com', 'password' => 'password'])->assertSessionHas('error');
+        $this->assertGuest();
+    }
+
+    public function test_cada_rol_ve_su_dashboard_y_sus_menus(): void
+    {
+        $this->actingAs(User::factory()->create())->get('/dashboard')->assertOk()->assertSee('Mis reservas')->assertDontSee('Operaciones');
+        $this->actingAs(User::factory()->empleado()->create())->get('/dashboard')->assertOk()->assertSee('Por inspeccionar')->assertDontSee('Reportes');
+        $this->actingAs(User::factory()->admin()->create())->get('/dashboard')->assertOk()->assertSee('Ingresos del mes')->assertSee('Reportes');
+    }
+
+    public function test_el_cliente_no_entra_a_pantallas_del_personal(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->get('/operaciones')->assertForbidden();
+        $this->get('/admin/reportes')->assertForbidden();
+        $this->get('/admin/equipos')->assertForbidden();
+    }
+
+    public function test_flujo_completo_con_formularios(): void
+    {
+        $cliente = User::factory()->create();
+        $empleado = User::factory()->empleado()->create();
+        $equipo = Equipo::factory()->create(); // S/ 80 por día, depósito 500, valor 2 000
+
+        // El cliente reserva y paga
+        $this->actingAs($cliente)->post('/reservas', [
+            'equipos' => [$equipo->id], 'fecha_inicio' => '2027-03-01', 'fecha_fin' => '2027-03-04',
+        ])->assertRedirect();
+        $reserva = Reserva::firstOrFail();
+        $this->get("/reservas/{$reserva->id}")->assertOk()->assertSee($reserva->codigo)->assertSee('S/ 740.00');
+        $this->post("/reservas/{$reserva->id}/pagar", ['metodo' => 'YAPE'])->assertSessionHas('ok');
+
+        // Otra reserva del mismo equipo en fechas cruzadas vuelve con error
+        $this->from('/reservas/nueva')->post('/reservas', [
+            'equipos' => [$equipo->id], 'fecha_inicio' => '2027-03-02', 'fecha_fin' => '2027-03-03',
+        ])->assertRedirect('/reservas/nueva')->assertSessionHas('error');
+
+        // El empleado entrega, recibe e inspecciona con daño moderado
+        $this->actingAs($empleado);
+        $this->post("/reservas/{$reserva->id}/entregar")->assertSessionHas('ok');
+        $this->post("/reservas/{$reserva->id}/devolver")->assertRedirect("/reservas/{$reserva->id}/inspeccion");
+        $this->get("/reservas/{$reserva->id}/inspeccion")->assertOk()->assertSee('Daño moderado');
+        $this->post("/reservas/{$reserva->id}/inspeccion", [
+            'inspecciones' => [[
+                'reserva_item_id' => $reserva->items()->value('id'),
+                'severidad' => 'MODERADO',
+                'descripcion' => 'Tapa rota',
+            ]],
+        ])->assertRedirect("/reservas/{$reserva->id}");
+
+        $reserva->refresh();
+        $this->assertSame(EstadoReserva::CERRADA, $reserva->estado);
+        $this->assertSame('600.00', $reserva->costo_danos);      // 30 % de 2 000
+        $this->assertSame('0.00', $reserva->monto_reembolso);
+        $this->assertSame('100.00', $reserva->monto_deuda);      // 600 − 500
+        $this->assertSame(EstadoEquipo::EN_MANTENIMIENTO, $equipo->fresh()->estado);
+    }
+
+    public function test_dano_sin_descripcion_muestra_error_de_validacion(): void
+    {
+        $reserva = $this->reservaDevuelta();
+
+        $this->post("/reservas/{$reserva->id}/inspeccion", [
+            'inspecciones' => [['reserva_item_id' => $reserva->items()->value('id'), 'severidad' => 'LEVE']],
+        ])->assertSessionHasErrors('inspecciones.0.descripcion');
+    }
+
+    public function test_el_admin_registra_un_equipo_desde_el_formulario(): void
+    {
+        $categoria = Equipo::factory()->create()->categoria;
+
+        $this->actingAs(User::factory()->admin()->create())->post('/admin/equipos', [
+            'categoria_id' => $categoria->id, 'nombre' => 'GoPro Hero 12', 'marca' => 'GoPro',
+            'numero_serie' => 'RE-9000', 'tarifa_diaria' => 45, 'monto_deposito' => 300, 'valor_reposicion' => 1600,
+        ])->assertSessionHas('ok');
+
+        $this->get('/admin/equipos')->assertOk()->assertSee('GoPro Hero 12');
+        $this->get('/admin/reportes')->assertOk()->assertSee('Equipos más alquilados');
+        $this->get('/admin/usuarios')->assertOk();
+    }
+
+    public function test_el_seeder_crea_reservas_de_demostracion_en_todos_los_estados(): void
+    {
+        Storage::fake('public');
+        $this->seed(DatabaseSeeder::class);
+
+        // Las 12 fotos de demostración quedan asignadas
+        $this->assertSame(12, \App\Models\Equipo::whereNotNull('imagen')->count());
+
+        $estados = Reserva::pluck('estado')->map->value->countBy();
+        foreach (['CERRADA', 'RETRASADA', 'EN_CURSO', 'DEVUELTA', 'CONFIRMADA', 'CANCELADA'] as $estado) {
+            $this->assertArrayHasKey($estado, $estados->all(), "Falta una reserva {$estado}");
+        }
+
+        // El "ejemplo de Juan": 2 días de atraso y daño leve → reembolso de S/ 60
+        $this->assertTrue(Reserva::where('multa_retraso', 240)->where('costo_danos', 200)->where('monto_reembolso', 60)->exists());
+
+        // Volver a sembrar no duplica datos
+        $this->seed(DatabaseSeeder::class);
+        $this->assertSame(7, Reserva::count());
+    }
+
+    private function reservaDevuelta(): Reserva
+    {
+        $cliente = User::factory()->create();
+        $this->actingAs($cliente)->post('/reservas', [
+            'equipos' => [Equipo::factory()->create()->id], 'fecha_inicio' => '2027-03-01', 'fecha_fin' => '2027-03-03',
+        ]);
+        $reserva = Reserva::firstOrFail();
+        $this->post("/reservas/{$reserva->id}/pagar", ['metodo' => 'EFECTIVO']);
+
+        $this->actingAs(User::factory()->empleado()->create());
+        $this->post("/reservas/{$reserva->id}/entregar");
+        $this->post("/reservas/{$reserva->id}/devolver");
+
+        return $reserva;
+    }
+}

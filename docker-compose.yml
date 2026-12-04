@@ -1,0 +1,71 @@
+# Levantar todo:   docker compose up -d --build
+# API:             http://localhost:8000/api
+# Ver logs:        docker compose logs -f app
+# Ejecutar tests:  docker compose exec app php artisan test
+# Apagar:          docker compose down        (añade -v para borrar también la base de datos)
+
+x-app: &app
+  build: .
+  image: renta-equipos-api
+  restart: unless-stopped
+  environment: &app-env
+    APP_ENV: local
+    APP_DEBUG: "true"
+    APP_URL: http://localhost:8000
+    DB_CONNECTION: pgsql
+    DB_HOST: db
+    DB_PORT: 5432
+    DB_DATABASE: renta_equipos
+    DB_USERNAME: renta
+    DB_PASSWORD: renta
+    MAIL_MAILER: log
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: renta_equipos
+      POSTGRES_USER: renta
+      POSTGRES_PASSWORD: renta
+    ports:
+      - "5434:5432"   # para conectarse desde pgAdmin o DBeaver: localhost:5434
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U renta -d renta_equipos"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    <<: *app
+    environment:
+      <<: *app-env
+      RUN_MIGRATIONS: "true"
+      PHP_CLI_SERVER_WORKERS: 4
+    ports:
+      - "8000:8000"
+    volumes:
+      - fotos:/var/www/storage/app/public   # las fotos subidas no se pierden al reconstruir
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://localhost:8000/up') ? 0 : 1);"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  fotos:

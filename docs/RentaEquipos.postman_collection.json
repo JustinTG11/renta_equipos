@@ -1,0 +1,1277 @@
+{
+ "info": {
+  "name": "RentaEquipos API",
+  "description": "Flujo completo de alquiler de equipos. Ejecuta las carpetas en orden. Primero cambia las fechas de 'Crear reserva' por fechas futuras.",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+  "_postman_id": "3b842d9a-c85a-4550-bd59-d156f11c7071"
+ },
+ "variable": [
+  {
+   "key": "base_url",
+   "value": "http://127.0.0.1:8000/api"
+  },
+  {
+   "key": "token_cliente",
+   "value": ""
+  },
+  {
+   "key": "token_empleado",
+   "value": ""
+  },
+  {
+   "key": "token_admin",
+   "value": ""
+  },
+  {
+   "key": "reserva_id",
+   "value": "1"
+  },
+  {
+   "key": "item_id",
+   "value": "1"
+  }
+ ],
+ "item": [
+  {
+   "name": "1. Autenticación",
+   "item": [
+    {
+     "name": "Registrar cliente",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/auth/registro",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "auth",
+        "registro"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"Carlos Ramos\",\n  \"dni\": \"71234567\",\n  \"telefono\": \"999888777\",\n  \"email\": \"carlos@correo.com\",\n  \"password\": \"secreto123\",\n  \"password_confirmation\": \"secreto123\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "const d = pm.response.json();",
+         "if (d.token) pm.collectionVariables.set('token_cliente', d.token);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Login cliente (Juan)",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/auth/login",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "auth",
+        "login"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"email\": \"juan@renta.test\",\n  \"password\": \"password\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "const d = pm.response.json();",
+         "if (d.token) pm.collectionVariables.set('token_cliente', d.token);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Login empleado",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/auth/login",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "auth",
+        "login"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"email\": \"empleado@renta.test\",\n  \"password\": \"password\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "const d = pm.response.json();",
+         "if (d.token) pm.collectionVariables.set('token_empleado', d.token);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Login admin",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/auth/login",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "auth",
+        "login"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"email\": \"admin@renta.test\",\n  \"password\": \"password\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "const d = pm.response.json();",
+         "if (d.token) pm.collectionVariables.set('token_admin', d.token);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Mi perfil",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token_cliente}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/perfil",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "perfil"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "2. Catálogo",
+   "item": [
+    {
+     "name": "Categorías",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/categorias",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "categorias"
+       ]
+      }
+     }
+    },
+    {
+     "name": "Equipos (todos)",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/equipos",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "equipos"
+       ]
+      }
+     }
+    },
+    {
+     "name": "Equipos libres en fechas",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/equipos?desde=2027-03-05&hasta=2027-03-08",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "equipos"
+       ],
+       "query": [
+        {
+         "key": "desde",
+         "value": "2027-03-05"
+        },
+        {
+         "key": "hasta",
+         "value": "2027-03-08"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Buscar equipos",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/equipos?buscar=sony",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "equipos"
+       ],
+       "query": [
+        {
+         "key": "buscar",
+         "value": "sony"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Detalle de equipo",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/equipos/1",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "equipos",
+        "1"
+       ]
+      }
+     }
+    },
+    {
+     "name": "Disponibilidad de equipo",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/equipos/1/disponibilidad",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "equipos",
+        "1",
+        "disponibilidad"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "3. Flujo de reserva (cliente)",
+   "item": [
+    {
+     "name": "Crear reserva",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token_cliente}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/reservas",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "reservas"
+       ]
+      },
+      "description": "Cambia las fechas por fechas futuras.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"equipos\": [\n    1,\n    3\n  ],\n  \"fecha_inicio\": \"2027-03-05\",\n  \"fecha_fin\": \"2027-03-08\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "const d = pm.response.json();",
+         "if (d.data) {",
+         "  pm.collectionVariables.set('reserva_id', d.data.id);",
+         "  pm.collectionVariables.set('item_id', d.data.items[0].reserva_item_id);",
+         "}"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Crear la misma reserva otra vez (409)",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token_cliente}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/reservas",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "reservas"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"equipos\": [\n    1\n  ],\n  \"fecha_inicio\": \"2027-03-05\",\n  \"fecha_fin\": \"2027-03-08\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "Pagar reserva",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token_cliente}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/reservas/{{reserva_id}}/pagar",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "reservas",
+        "{{reserva_id}}",
+        "pagar"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"metodo\": \"YAPE\",\n  \"referencia\": \"OP-123456\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "Mis reservas",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token_cliente}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/reservas",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "reservas"
+       ]
+      }
+     }
+    },
+    {
+     "name": "Detalle de reserva",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token_cliente}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/reservas/{{reserva_id}}",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "reservas",
+        "{{reserva_id}}"
+       ]
+      }
+     }
+    },
+    {
+     "name": "Cancelar reserva",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token_cliente}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/reservas/{{reserva_id}}/cancelar",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "reservas",
+        "{{reserva_id}}",
+        "cancelar"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"motivo\": \"Cambio de planes\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "Pagar deuda",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token_cliente}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/perfil/pagar-deuda",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "perfil",
+        "pagar-deuda"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"monto\": 100,\n  \"metodo\": \"EFECTIVO\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "4. Operación (empleado)",
+   "item": [
+    {
+     "name": "Todas las reservas confirmadas",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token_empleado}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/reservas?estado=CONFIRMADA",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "reservas"
+       ],
+       "query": [
+        {
+         "key": "estado",
+         "value": "CONFIRMADA"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Entregar equipos",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token_empleado}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/reservas/{{reserva_id}}/entregar",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "reservas",
+        "{{reserva_id}}",
+        "entregar"
+       ]
+      },
+      "description": "Solo funciona desde la fecha de inicio."
+     }
+    },
+    {
+     "name": "Registrar devolución",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token_empleado}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/reservas/{{reserva_id}}/devolver",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "reservas",
+        "{{reserva_id}}",
+        "devolver"
+       ]
+      }
+     }
+    },
+    {
+     "name": "Inspección y liquidación",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token_empleado}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/reservas/{{reserva_id}}/inspeccion",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "reservas",
+        "{{reserva_id}}",
+        "inspeccion"
+       ]
+      },
+      "description": "Debe incluir TODOS los reserva_item_id de la reserva (míralos en el detalle de la reserva).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"inspecciones\": [\n    {\n      \"reserva_item_id\": {{item_id}},\n      \"observaciones\": \"Rayón en el lente\",\n      \"danos\": [\n        {\n          \"descripcion\": \"Rayón superficial\",\n          \"severidad\": \"LEVE\"\n        }\n      ]\n    }\n  ]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "5. Administración",
+   "item": [
+    {
+     "name": "Crear categoría",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token_admin}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/categorias",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "categorias"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"nombre\": \"Camping\",\n  \"descripcion\": \"Carpas y equipo de campamento\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "Crear equipo",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token_admin}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/equipos",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "equipos"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"categoria_id\": 1,\n  \"nombre\": \"Cámara GoPro Hero 12\",\n  \"marca\": \"GoPro\",\n  \"modelo\": \"Hero 12\",\n  \"numero_serie\": \"RE-2001\",\n  \"tarifa_diaria\": 45,\n  \"monto_deposito\": 300,\n  \"valor_reposicion\": 1600\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "Enviar equipo a mantenimiento",
+     "request": {
+      "method": "PATCH",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token_admin}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/equipos/1/estado",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "equipos",
+        "1",
+        "estado"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"estado\": \"EN_MANTENIMIENTO\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "Subir foto de equipo",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token_admin}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/equipos/1/imagen",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "equipos",
+        "1",
+        "imagen"
+       ]
+      },
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {
+         "key": "imagen",
+         "type": "file",
+         "src": []
+        }
+       ]
+      },
+      "description": "Elige un archivo JPG, PNG o WEBP (máx. 3 MB) en el campo 'imagen' de la pestaña Body."
+     }
+    },
+    {
+     "name": "Quitar foto de equipo",
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token_admin}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/equipos/1/imagen",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "equipos",
+        "1",
+        "imagen"
+       ]
+      }
+     }
+    },
+    {
+     "name": "Listar usuarios con deuda",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token_admin}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/usuarios?con_deuda=1",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "usuarios"
+       ],
+       "query": [
+        {
+         "key": "con_deuda",
+         "value": "1"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Crear empleado",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token_admin}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/usuarios",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "usuarios"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"Rosa Almacén\",\n  \"dni\": \"10000003\",\n  \"email\": \"rosa@renta.test\",\n  \"password\": \"password\",\n  \"rol\": \"empleado\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "Bloquear usuario",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token_admin}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/usuarios/4/bloquear",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "usuarios",
+        "4",
+        "bloquear"
+       ]
+      }
+     }
+    },
+    {
+     "name": "Desbloquear usuario",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token_admin}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/usuarios/4/desbloquear",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "usuarios",
+        "4",
+        "desbloquear"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "6. Reportes",
+   "item": [
+    {
+     "name": "Ingresos",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token_admin}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/reportes/ingresos?desde=2026-01-01&hasta=2027-12-31",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "reportes",
+        "ingresos"
+       ],
+       "query": [
+        {
+         "key": "desde",
+         "value": "2026-01-01"
+        },
+        {
+         "key": "hasta",
+         "value": "2027-12-31"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Equipos más alquilados",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token_admin}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/reportes/equipos-mas-alquilados",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "reportes",
+        "equipos-mas-alquilados"
+       ]
+      }
+     }
+    },
+    {
+     "name": "Reservas retrasadas",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token_admin}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/reportes/reservas-retrasadas",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "reportes",
+        "reservas-retrasadas"
+       ]
+      }
+     }
+    }
+   ]
+  }
+ ]
+}
