@@ -53,7 +53,7 @@ class ReporteService
         ];
     }
 
-    /** RF-34: equipos más alquilados. */
+    /** RF-34: equipos más alquilados; si empatan, primero el que generó más ingresos. */
     public function equiposMasAlquilados(int $limite = 10): Collection
     {
         return ReservaItem::query()
@@ -73,6 +73,8 @@ class ReporteService
                 DB::raw('SUM(reserva_items.subtotal) as ingresos'),
             )
             ->orderByDesc('veces_alquilado')
+            ->orderByDesc('ingresos') // desempate
+            ->orderBy('equipos.id')
             ->limit($limite)
             ->get();
     }

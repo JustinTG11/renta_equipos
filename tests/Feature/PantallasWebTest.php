@@ -42,6 +42,21 @@ class PantallasWebTest extends TestCase
         $this->assertAuthenticatedAs($usuario);
     }
 
+    public function test_los_botones_de_prueba_del_login_entran_con_usuarios_que_existen(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $html = $this->get('/login')->assertOk()->assertSee('Entrar como Administrador')->getContent();
+
+        preg_match_all('/name="email" value="([^"]+)">\s*<input type="hidden" name="password" value="([^"]+)"/', $html, $botones, PREG_SET_ORDER);
+        $this->assertCount(4, $botones);
+
+        foreach ($botones as [, $correo, $clave]) {
+            $this->post('/login', ['email' => $correo, 'password' => $clave])->assertRedirect('/dashboard');
+            $this->assertAuthenticatedAs(User::where('email', $correo)->firstOrFail());
+            $this->post('/logout');
+        }
+    }
+
     public function test_un_usuario_bloqueado_no_puede_entrar(): void
     {
         User::factory()->create(['email' => 'b@test.com', 'bloqueado' => true]);

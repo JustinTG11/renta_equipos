@@ -7,6 +7,7 @@ use App\Enums\EstadoReserva;
 use App\Models\Equipo;
 use App\Models\Reserva;
 use App\Models\User;
+use App\Services\ReporteService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Laravel\Sanctum\Sanctum;
@@ -316,6 +317,21 @@ class FlujoAlquilerTest extends TestCase
         Sanctum::actingAs($this->cliente);
         $this->postJson("/api/reservas/{$id}/cancelar")->assertOk();
         $this->assertSame(120.0, $ingresos());
+    }
+
+    public function test_el_ranking_ordena_por_alquileres_y_desempata_por_ingresos(): void
+    {
+        $barato = Equipo::factory()->create(['tarifa_diaria' => 10]);
+        $caro = Equipo::factory()->create(['tarifa_diaria' => 200]);
+        $reservas = [[$barato, '2027-03-05', '2027-03-06'], [$caro, '2027-03-05', '2027-03-06'], [$this->camara, '2027-03-05', '2027-03-06'], [$this->camara, '2027-03-10', '2027-03-11']];
+        foreach ($reservas as [$equipo, $desde, $hasta]) {
+            $id = $this->reservar($this->cliente, [$equipo->id], $desde, $hasta)->assertCreated()->json('data.id');
+            $this->pagar($this->cliente, $id)->assertOk();
+        }
+
+        $ids = app(ReporteService::class)->equiposMasAlquilados()->pluck('id')->all();
+
+        $this->assertSame([$this->camara->id, $caro->id, $barato->id], $ids);
     }
 
     /** La cámara debía volver el 8 de marzo; hoy es 10 y el cliente aún la tiene. */

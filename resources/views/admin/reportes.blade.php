@@ -44,15 +44,15 @@
             @if ($ranking->isEmpty())
                 <div class="vacio"><x-icono nombre="grafico" tam="40" />Todavía no hay alquileres.</div>
             @else
-                @php($maximo = max(1, (float) $ranking->max('ingresos')))
+                @php($maximo = max(1, (float) $ranking->max('veces_alquilado')))
                 <ol class="ranking">
                     @foreach ($ranking as $i => $fila)
                         <li>
                             <span class="puesto">{{ $i + 1 }}</span>
                             <span class="nombre">{{ $fila->nombre }}</span>
-                            <span class="cifra">S/ {{ number_format((float) $fila->ingresos, 2) }}</span>
-                            <span class="barra"><span style="width: {{ round((float) $fila->ingresos / $maximo * 100, 1) }}%"></span></span>
-                            <span class="detalle">{{ $fila->veces_alquilado }} alquiler(es) · {{ $fila->dias_alquilado }} día(s) · Serie {{ $fila->numero_serie }}</span>
+                            <span class="cifra">{{ $fila->veces_alquilado }} {{ $fila->veces_alquilado == 1 ? 'alquiler' : 'alquileres' }}</span>
+                            <span class="barra"><span style="width: {{ round($fila->veces_alquilado / $maximo * 100, 1) }}%"></span></span>
+                            <span class="detalle">S/ {{ number_format((float) $fila->ingresos, 2) }} · {{ $fila->dias_alquilado }} día(s) · Serie {{ $fila->numero_serie }}</span>
                         </li>
                     @endforeach
                 </ol>
