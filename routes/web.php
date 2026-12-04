@@ -4,6 +4,8 @@ use App\Http\Controllers\Web\AdminController;
 use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\CatalogoController;
 use App\Http\Controllers\Web\DashboardController;
+use App\Http\Controllers\Web\EquipoController;
+use App\Http\Controllers\Web\InicioController;
 use App\Http\Controllers\Web\OperacionController;
 use App\Http\Controllers\Web\ReservaController;
 use Illuminate\Support\Facades\Route;
@@ -13,7 +15,9 @@ use Illuminate\Support\Facades\Route;
 | pero con sesión de navegador en lugar de token.
 */
 
-Route::redirect('/', '/dashboard');
+// ---------- Públicas ----------
+Route::get('/', InicioController::class)->name('inicio');
+Route::get('equipos/{equipo}', [EquipoController::class, 'show'])->whereNumber('equipo')->name('equipos.show');
 
 // ---------- Invitados ----------
 Route::middleware('guest')->group(function () {

@@ -61,6 +61,7 @@ class DashboardController extends Controller
                 ['valor' => (clone $base)->where('estado', EstadoReserva::RETRASADA)->count(), 'texto' => 'Retrasadas', 'color' => 'rojo', 'icono' => 'alerta'],
                 ['valor' => 'S/ '.number_format($mes['resumen']['ingresos_del_negocio'], 2), 'texto' => 'Ingresos del mes', 'color' => 'verde', 'icono' => 'dinero'],
             ],
+            'ingresosPorMes' => $reportes->ingresosPorMes(),
             'titulo' => 'Últimas reservas',
             'reservas' => (clone $base)->latest('id')->limit(8)->get(),
             'accion' => ['texto' => 'Ver reportes', 'ruta' => route('admin.reportes')],

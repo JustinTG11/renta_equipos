@@ -194,6 +194,87 @@ class PantallasWebTest extends TestCase
             ->assertSee('Total a pagar');
     }
 
+    public function test_la_pagina_de_inicio_es_publica_y_filtra_por_categoria(): void
+    {
+        $camara = Equipo::factory()->create(['nombre' => 'Cámara de prueba', 'tarifa_diaria' => 80, 'monto_deposito' => 500]);
+        Equipo::factory()->create(['nombre' => 'Taladro de prueba']);
+        Equipo::factory()->create(['nombre' => 'Equipo averiado', 'estado' => EstadoEquipo::EN_MANTENIMIENTO]);
+
+        $this->get('/')->assertOk()
+            ->assertSee('Cámara de prueba')->assertSee('Taladro de prueba')->assertDontSee('Equipo averiado')
+            ->assertSee('S/ 740.00') // ejemplo: 3 × 80 + 500
+            ->assertSee('Iniciar sesión');
+        $this->get("/?categoria={$camara->categoria_id}")->assertOk()->assertSee('Cámara de prueba')->assertDontSee('Taladro de prueba');
+        $this->get('/?categoria=999999')->assertOk()->assertSee('Taladro de prueba');
+
+        $this->actingAs(User::factory()->create())->get('/')->assertOk()->assertSee('Ir a mi panel');
+    }
+
+    public function test_la_pagina_de_inicio_funciona_sin_equipos(): void
+    {
+        $this->get('/')->assertOk()->assertSee('Todavía no hay equipos disponibles.');
+    }
+
+    public function test_la_ficha_del_equipo_muestra_sus_dias_ocupados(): void
+    {
+        $equipo = Equipo::factory()->create();
+        $this->actingAs(User::factory()->create())->post('/reservas', [
+            'equipos' => [$equipo->id], 'fecha_inicio' => '2027-03-05', 'fecha_fin' => '2027-03-08',
+        ]);
+        $estado = fn (int $dia, array $mes) => collect($mes['semanas'])->flatten(1)->filter()->firstWhere('numero', $dia)['estado'];
+
+        foreach ([true, false] as $conSesion) {
+            $conSesion ?: $this->post('/logout');
+            $marzo = $this->get("/equipos/{$equipo->id}")->assertOk()->assertSee('Marzo 2027')->assertSee('Abril 2027')->viewData('meses')[0];
+            $this->assertSame('libre', $estado(4, $marzo));
+            $this->assertSame('ocupado', $estado(5, $marzo));
+            $this->assertSame('ocupado', $estado(7, $marzo));
+            $this->assertSame('libre', $estado(8, $marzo)); // el día de devolución ya se puede recoger
+        }
+
+        // Hoy + 3 días chocaría con una reserva que empieza mañana: se propone el día en que se devuelve
+        $this->travelTo(Carbon::parse('2027-03-04 10:00:00'));
+        $this->assertSame('2027-03-08', $this->get("/equipos/{$equipo->id}")->viewData('sugerida')->toDateString());
+
+        $this->get("/equipos/{$equipo->id}?mes=2020-01")->assertOk()->assertSee('Marzo 2027');
+        $this->get("/equipos/{$equipo->id}?mes=abc")->assertOk()->assertSee('Marzo 2027');
+
+        $equipo->update(['estado' => EstadoEquipo::EN_MANTENIMIENTO]);
+        $this->get("/equipos/{$equipo->id}")->assertOk()->assertDontSee('Reservar este equipo');
+        $equipo->update(['estado' => EstadoEquipo::DADO_DE_BAJA]);
+        $this->get("/equipos/{$equipo->id}")->assertNotFound();
+    }
+
+    public function test_al_reservar_sin_sesion_el_cliente_vuelve_a_su_reserva_y_el_personal_a_su_panel(): void
+    {
+        $equipo = Equipo::factory()->create();
+        User::factory()->create(['email' => 'cli@test.com']);
+        User::factory()->admin()->create(['email' => 'adm@test.com']);
+        $url = route('reservas.create', ['equipos' => [$equipo->id]]);
+
+        $this->get($url)->assertRedirect('/login');
+        $this->post('/login', ['email' => 'cli@test.com', 'password' => 'password'])->assertRedirect($url);
+        $this->post('/logout');
+
+        $this->get($url)->assertRedirect('/login');
+        $this->post('/login', ['email' => 'adm@test.com', 'password' => 'password'])->assertRedirect('/dashboard');
+    }
+
+    public function test_el_dashboard_del_admin_muestra_los_ingresos_por_mes(): void
+    {
+        $this->travelTo(Carbon::parse('2027-01-31 10:00:00'));
+        $this->actingAs(User::factory()->create())->post('/reservas', [
+            'equipos' => [Equipo::factory()->create(['tarifa_diaria' => 80])->id], 'fecha_inicio' => '2027-02-05', 'fecha_fin' => '2027-02-08',
+        ]);
+        $this->post('/reservas/'.Reserva::firstOrFail()->id.'/pagar', ['metodo' => 'YAPE']);
+        $this->travelTo(Carbon::parse('2027-03-31 10:00:00'));
+
+        $meses = $this->actingAs(User::factory()->admin()->create())->get('/dashboard')->assertOk()->viewData('ingresosPorMes');
+
+        $this->assertSame(['2026-10', '2026-11', '2026-12', '2027-01', '2027-02', '2027-03'], array_column($meses, 'mes'));
+        $this->assertEquals([0, 0, 0, 240, 0, 0], array_column($meses, 'total'));
+    }
+
     public function test_el_seeder_crea_reservas_de_demostracion_en_todos_los_estados(): void
     {
         Storage::fake('public');

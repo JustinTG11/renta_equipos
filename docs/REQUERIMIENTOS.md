@@ -105,13 +105,14 @@ Prioridad: **Alta** = imprescindible, **Media** = importante, **Baja** = deseabl
 | ID | Requerimiento | Actor | Prioridad |
 |---|---|---|---|
 | RF-36 | El sistema debe ofrecer pantallas web con inicio de sesión por sesión de navegador, además de la API con token. | Todos | Media |
-| RF-37 | Cada rol debe ver un dashboard con indicadores propios: el cliente sus reservas y deuda; el empleado lo que debe entregar, recibir e inspeccionar; el administrador equipos, reservas activas, retrasos e ingresos del mes. | Todos | Media |
+| RF-37 | Cada rol debe ver un dashboard con indicadores propios: el cliente sus reservas y deuda; el empleado lo que debe entregar, recibir e inspeccionar; el administrador equipos, reservas activas, retrasos, ingresos del mes y un gráfico de los últimos 6 meses. | Todos | Media |
 | RF-38 | El cliente debe poder reservar desde el catálogo (viendo el total estimado mientras elige equipos y fechas), pagar, cancelar y pagar su deuda desde el navegador. | Cliente | Media |
 | RF-39 | El empleado debe poder entregar, recibir devoluciones e inspeccionar daños desde una pantalla de operaciones. | Empleado | Media |
 | RF-40 | El administrador debe poder registrar y editar equipos, cambiar su estado, bloquear usuarios y ver los reportes en pantalla. | Admin | Media |
 | RF-41 | El sistema debe incluir datos de demostración con reservas en todos los estados del flujo. | Sistema | Baja |
 | RF-42 | El administrador debe poder subir, cambiar y quitar la foto de cada equipo (JPG, PNG o WEBP de hasta 3 MB), desde la web o la API. El catálogo muestra la foto; si no hay, un ícono según la categoría. Al reemplazar una foto se borra la anterior. | Admin | Baja |
 | RF-43 | El cliente (solo sus reservas) y el personal deben poder descargar un comprobante en PDF de las reservas pagadas, con los equipos, montos y movimientos; si la reserva está cerrada, incluye la liquidación. No reemplaza a una boleta o factura electrónica. | Cliente | Media |
+| RF-44 | El sistema debe tener una página de inicio pública con los equipos, sus precios, el funcionamiento del alquiler y las preguntas frecuentes, sin necesidad de iniciar sesión. | Todos | Baja |
 
 ---
 
@@ -261,7 +262,8 @@ Juan alquila una cámara Sony (tarifa S/ 80 por día, depósito S/ 500, valor de
 | RNF-05 | `AppServiceProvider` (limitadores `api` y `login`) | — |
 | RNF-08 | `lockForUpdate()` en `ReservaService::crear` | Prueba manual: 10 peticiones simultáneas → 1 creada, 9 rechazadas con 409 |
 | RNF-11 | `lang/es/validation.php`, `bootstrap/app.php` | — |
-| RF-36 a RF-40 | `app/Http/Controllers/Web/*`, `resources/views/*`, `routes/web.php` | `tests/Feature/PantallasWebTest.php` (15 pruebas) |
+| RF-36 a RF-40 | `app/Http/Controllers/Web/*`, `resources/views/*`, `routes/web.php` | `tests/Feature/PantallasWebTest.php` (20 pruebas) |
 | RF-41 | `database/seeders/ReservasDemoSeeder.php` | `test_el_seeder_crea_reservas_de_demostracion_en_todos_los_estados` |
 | RF-42 | `app/Services/ImagenEquipoService.php`, comando `equipos:cargar-fotos`, `database/seeders/imagenes/` | `tests/Feature/ImagenEquipoTest.php` (4 pruebas) |
 | RF-43 | `Web\ReservaController@comprobante`, `resources/views/pdf/comprobante.blade.php` (librería `barryvdh/laravel-dompdf`) | `test_el_comprobante_en_pdf_…`, `test_el_comprobante_muestra_la_liquidacion_…` |
+| RF-10, RF-44 | `Web\EquipoController` (ficha y calendario), `Web\InicioController`, `Equipo::rangosOcupados` | `test_la_ficha_del_equipo_…`, `test_la_pagina_de_inicio_…` |

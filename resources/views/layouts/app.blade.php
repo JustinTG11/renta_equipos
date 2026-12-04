@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('titulo', 'Inicio') · RentaEquipos</title>
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
 </head>
 <body>
     @php($u = auth()->user())
@@ -20,7 +20,7 @@
             <nav class="menu-links" aria-label="Menú principal">
                 <div class="menu-titulo">General</div>
                 <a href="{{ route('dashboard') }}" @class(['activo' => request()->routeIs('dashboard')])><x-icono nombre="inicio" /> Dashboard</a>
-                <a href="{{ route('catalogo') }}" @class(['activo' => request()->routeIs('catalogo')])><x-icono nombre="catalogo" /> Catálogo</a>
+                <a href="{{ route('catalogo') }}" @class(['activo' => request()->routeIs('catalogo', 'equipos.show')])><x-icono nombre="catalogo" /> Catálogo</a>
                 @if ($rol === 'cliente')
                     <a href="{{ route('reservas.index') }}" @class(['activo' => request()->routeIs('reservas.*')])><x-icono nombre="calendario" /> Mis reservas</a>
                 @else

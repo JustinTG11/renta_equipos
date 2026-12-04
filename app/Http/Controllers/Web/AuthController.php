@@ -34,6 +34,11 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
+        // El personal no reserva: si llegó desde un botón "Reservar", va a su panel y no a un error 403.
+        if (Auth::user()->esPersonal() && str_contains((string) $request->session()->get('url.intended'), '/reservas/nueva')) {
+            $request->session()->forget('url.intended');
+        }
+
         return redirect()->intended(route('dashboard'));
     }
 
@@ -48,7 +53,7 @@ class AuthController extends Controller
         Auth::login($usuario);
         $request->session()->regenerate();
 
-        return redirect()->route('dashboard')->with('ok', '¡Bienvenido! Tu cuenta fue creada.');
+        return redirect()->intended(route('dashboard'))->with('ok', '¡Bienvenido! Tu cuenta fue creada.');
     }
 
     public function logout(Request $request): RedirectResponse

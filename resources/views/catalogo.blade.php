@@ -2,6 +2,17 @@
 @section('titulo', 'Catálogo de equipos')
 
 @section('contenido')
+    @php($sinCategoria = array_filter(\Illuminate\Support\Arr::except($filtros, 'categoria_id')))
+    @php($elegida = (int) ($filtros['categoria_id'] ?? 0))
+    <nav class="chips" aria-label="Filtrar por categoría">
+        <a href="{{ route('catalogo', $sinCategoria) }}" @class(['chip', 'activo' => ! $elegida]) @if (! $elegida) aria-current="true" @endif>Todos</a>
+        @foreach ($categorias as $c)
+            <a href="{{ route('catalogo', [...$sinCategoria, 'categoria_id' => $c->id]) }}" @class(['chip', 'activo' => $elegida === $c->id]) @if ($elegida === $c->id) aria-current="true" @endif>
+                <x-icono :nombre="$c->estilo()['icono']" tam="16" /> {{ $c->nombre }}
+            </a>
+        @endforeach
+    </nav>
+
     <form method="GET" class="tarjeta filtros">
         <div class="campo">
             <label for="buscar">Buscar</label>
@@ -10,15 +21,7 @@
                 <input type="text" id="buscar" name="buscar" value="{{ $filtros['buscar'] ?? '' }}" placeholder="Ej.: Sony">
             </div>
         </div>
-        <div class="campo">
-            <label for="categoria_id">Categoría</label>
-            <select id="categoria_id" name="categoria_id">
-                <option value="">Todas</option>
-                @foreach ($categorias as $c)
-                    <option value="{{ $c->id }}" @selected(($filtros['categoria_id'] ?? null) == $c->id)>{{ $c->nombre }}</option>
-                @endforeach
-            </select>
-        </div>
+        @isset($filtros['categoria_id'])<input type="hidden" name="categoria_id" value="{{ $filtros['categoria_id'] }}">@endisset
         <div class="campo">
             <label for="desde">Libre desde</label>
             <input type="date" id="desde" name="desde" value="{{ $filtros['desde'] ?? '' }}">
@@ -46,26 +49,11 @@
     @else
         <div class="cuadricula">
             @foreach ($equipos as $e)
-                @php($estilo = $e->categoria->estilo())
-                <article class="tarjeta equipo cat-{{ $estilo['color'] }}">
-                    <div @class(['equipo-portada', 'con-foto' => $e->imagen])>
-                        @if ($e->imagen)
-                            <img src="{{ $e->imagenUrl() }}" alt="Foto de {{ $e->nombre }}" loading="lazy">
-                        @else
-                            <x-icono :nombre="$estilo['icono']" tam="54" />
-                        @endif
-                        <span class="pastilla"><x-icono :nombre="$estilo['icono']" tam="13" /> {{ $e->categoria->nombre }}</span>
-                    </div>
-                    <div class="equipo-cuerpo">
-                        <h3>{{ $e->nombre }}</h3>
-                        <small>{{ $e->marca }} {{ $e->modelo }} · Serie {{ $e->numero_serie }}</small>
-                        <small><x-icono nombre="escudo" tam="14" /> Depósito de garantía: S/ {{ number_format((float) $e->monto_deposito, 2) }}</small>
-                        <div class="precio">S/ {{ number_format((float) $e->tarifa_diaria, 2) }} <small class="suave">por día</small></div>
-                        @if (auth()->user()->rol->value === 'cliente')
-                            <a class="boton" href="{{ route('reservas.create', array_filter(['equipos' => [$e->id], 'desde' => $filtros['desde'] ?? null, 'hasta' => $filtros['hasta'] ?? null])) }}"><x-icono nombre="calendario" tam="17" /> Reservar</a>
-                        @endif
-                    </div>
-                </article>
+                @include('partials.tarjeta-equipo', [
+                    'equipo' => $e,
+                    'prioritaria' => $loop->index < 3,
+                    'fechas' => \Illuminate\Support\Arr::only($filtros, ['desde', 'hasta']),
+                ])
             @endforeach
         </div>
         {{ $equipos->links() }}

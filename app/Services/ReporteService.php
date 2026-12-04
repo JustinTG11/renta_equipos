@@ -53,6 +53,24 @@ class ReporteService
         ];
     }
 
+    /**
+     * Ingresos del negocio de los últimos meses, del más antiguo al actual.
+     *
+     * @return list<array{mes: string, nombre: string, total: float}>
+     */
+    public function ingresosPorMes(int $meses = 6): array
+    {
+        return array_map(function (int $atras) {
+            $inicio = today()->startOfMonth()->subMonths($atras);
+
+            return [
+                'mes' => $inicio->format('Y-m'),
+                'nombre' => ucfirst($inicio->locale('es')->translatedFormat('F')),
+                'total' => $this->ingresos($inicio->toDateString(), $inicio->copy()->endOfMonth()->toDateString())['resumen']['ingresos_del_negocio'],
+            ];
+        }, range($meses - 1, 0));
+    }
+
     /** RF-34: equipos más alquilados; si empatan, primero el que generó más ingresos. */
     public function equiposMasAlquilados(int $limite = 10): Collection
     {

@@ -3,12 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Enums\EstadoEquipo;
-use App\Enums\EstadoReserva;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\EquipoRequest;
 use App\Http\Resources\EquipoResource;
 use App\Models\Equipo;
-use App\Models\ReservaItem;
 use App\Services\ImagenEquipoService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -54,20 +52,11 @@ class EquipoController extends Controller
     /** RF-10: rangos ocupados desde hoy en adelante. */
     public function disponibilidad(Equipo $equipo): JsonResponse
     {
-        $ocupado = ReservaItem::where('equipo_id', $equipo->id)
-            ->whereHas('reserva', fn ($q) => $q->where(fn ($q) => $q
-                ->where(fn ($q) => $q->whereIn('estado', EstadoReserva::valoresActivos())->where('fecha_fin', '>=', today()))
-                ->orWhere(fn ($q) => $q->sinDevolver())))
-            ->with('reserva:id,fecha_inicio,fecha_fin,estado')
-            ->get()
-            ->map(fn ($item) => [
-                'desde' => $item->reserva->fecha_inicio->toDateString(),
-                // Si no se devolvió a tiempo, sigue ocupado al menos hasta mañana.
-                'hasta' => ($item->reserva->fecha_fin->lt(today()) ? today()->addDay() : $item->reserva->fecha_fin)->toDateString(),
-                'estado' => $item->reserva->estado->value,
-            ])
-            ->sortBy('desde')
-            ->values();
+        $ocupado = $equipo->rangosOcupados()->map(fn (array $r) => [
+            'desde' => $r['desde']->toDateString(),
+            'hasta' => $r['hasta']->toDateString(),
+            'estado' => $r['estado'],
+        ]);
 
         return response()->json([
             'equipo_id' => $equipo->id,

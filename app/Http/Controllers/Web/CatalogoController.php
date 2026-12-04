@@ -36,6 +36,7 @@ class CatalogoController extends Controller
             'equipos' => $equipos,
             'categorias' => Categoria::where('activa', true)->orderBy('nombre')->get(),
             'filtros' => $filtros,
+            'ocupadosHoy' => Equipo::idsOcupadosHoy(),
         ]);
     }
 }

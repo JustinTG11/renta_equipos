@@ -3,11 +3,14 @@
 namespace App\Models;
 
 use App\Enums\EstadoEquipo;
+use App\Enums\EstadoReserva;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 class Equipo extends Model
 {
@@ -36,6 +39,36 @@ class Equipo extends Model
     public function imagenUrl(): ?string
     {
         return $this->imagen ? asset('storage/'.$this->imagen) : null;
+    }
+
+    /**
+     * RF-10: rangos ocupados desde hoy. El día "hasta" ya está libre.
+     *
+     * @return Collection<int, array{desde: CarbonInterface, hasta: CarbonInterface, estado: string}>
+     */
+    public function rangosOcupados(): Collection
+    {
+        return $this->reservaItems()
+            ->whereHas('reserva', fn ($q) => $q->where(fn ($q) => $q
+                ->where(fn ($q) => $q->whereIn('estado', EstadoReserva::valoresActivos())->where('fecha_fin', '>=', today()))
+                ->orWhere(fn ($q) => $q->sinDevolver())))
+            ->with('reserva:id,fecha_inicio,fecha_fin,estado')
+            ->get()
+            ->map(fn (ReservaItem $item) => [
+                'desde' => $item->reserva->fecha_inicio,
+                // Si no se devolvió a tiempo, sigue ocupado al menos hasta mañana.
+                'hasta' => $item->reserva->fecha_fin->lt(today()) ? today()->addDay() : $item->reserva->fecha_fin,
+                'estado' => $item->reserva->estado->value,
+            ])
+            ->sortBy('desde')
+            ->values()
+            ->toBase();
+    }
+
+    /** @return list<int> */
+    public static function idsOcupadosHoy(): array
+    {
+        return self::ocupadosEntre(today()->toDateString(), today()->addDay()->toDateString())->pluck('id')->all();
     }
 
     public function categoria(): BelongsTo
