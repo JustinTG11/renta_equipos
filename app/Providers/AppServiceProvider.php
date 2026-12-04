@@ -6,9 +6,13 @@ use App\Models\Equipo;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Symfony\Component\HttpClient\HttpClient;
+use Symfony\Component\Mailer\Bridge\Brevo\Transport\BrevoTransportFactory;
+use Symfony\Component\Mailer\Transport\Dsn;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -21,6 +25,10 @@ class AppServiceProvider extends ServiceProvider
     {
         // Paginación de las pantallas web con HTML simple (estilos en public/css/app.css)
         Paginator::defaultView('partials.paginacion');
+
+        // RF-46: correos con la API de Brevo (MAIL_MAILER=brevo y BREVO_API_KEY)
+        Mail::extend('brevo', fn () => (new BrevoTransportFactory(client: HttpClient::create(['timeout' => 8, 'max_duration' => 15])))
+            ->create(new Dsn('brevo+api', 'default', config('services.brevo.key'))));
 
         // Fotos animadas del login y el registro
         View::composer('layouts.invitado', fn ($vista) => $vista->with('vitrina', Equipo::portada()));

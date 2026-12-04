@@ -15,7 +15,7 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 
-    protected $fillable = ['name', 'dni', 'telefono', 'email', 'password', 'rol', 'bloqueado', 'deuda'];
+    protected $fillable = ['name', 'cedula', 'telefono', 'email', 'password', 'rol', 'bloqueado', 'deuda'];
 
     protected $hidden = ['password', 'remember_token'];
 
@@ -38,6 +38,18 @@ class User extends Authenticatable
     public function pagos(): HasMany
     {
         return $this->hasMany(Pago::class, 'usuario_id');
+    }
+
+    /** Los correos .test (Juan, María...) no existen en internet. */
+    public function tieneCorreoDePrueba(): bool
+    {
+        return str_ends_with(strtolower($this->email), '.test');
+    }
+
+    /** Laravel usa este correo para las notificaciones (RF-31); con null no se envía nada. */
+    public function routeNotificationForMail(): ?string
+    {
+        return $this->tieneCorreoDePrueba() ? null : $this->email;
     }
 
     public function tieneRol(RolUsuario ...$roles): bool

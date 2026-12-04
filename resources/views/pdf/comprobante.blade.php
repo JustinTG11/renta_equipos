@@ -1,13 +1,13 @@
 @php
     use App\Enums\EstadoReserva;
 
-    $soles = fn ($monto) => 'S/ '.number_format((float) $monto, 2);
+    $dolares = fn ($monto) => '$ '.number_format((float) $monto, 2);
     $dias = fn ($n) => $n.($n == 1 ? ' día' : ' días');
     $estado = $reserva->estado;
     $cerrada = $estado === EstadoReserva::CERRADA;
     $cancelada = $estado === EstadoReserva::CANCELADA;
     $deuda = (float) $reserva->monto_deuda;
-    $recojo = $reserva->fecha_inicio->format('d/m/Y');
+    $retiro = $reserva->fecha_inicio->format('d/m/Y');
     $devolucion = $reserva->fecha_fin->format('d/m/Y');
 
     // Mismos colores que las etiquetas de la web (public/css/app.css)
@@ -22,7 +22,7 @@
     };
 
     $siguiente = match ($estado) {
-        EstadoReserva::CONFIRMADA => "Recoge tus equipos en el almacén desde el {$recojo}. Devuélvelos hasta el {$devolucion} para no pagar multa.",
+        EstadoReserva::CONFIRMADA => "Recoge tus equipos en el almacén desde el {$retiro}. Devuélvelos hasta el {$devolucion} para no pagar multa.",
         EstadoReserva::EN_CURSO => "Devuelve los equipos hasta el {$devolucion}. Por cada día de atraso se cobra ".config('alquiler.factor_multa_retraso').' veces la tarifa diaria de cada equipo.',
         EstadoReserva::RETRASADA => "La fecha de devolución ya pasó ({$devolucion}). Devuelve los equipos cuanto antes: la multa aumenta cada día.",
         EstadoReserva::DEVUELTA => 'El almacén está revisando los equipos. Al terminar, se calcula cuánto del depósito se te devuelve.',
@@ -84,7 +84,7 @@
     </style>
 </head>
 <body>
-    <div class="pie">Documento interno de RentaEquipos. No reemplaza a una boleta o factura electrónica.<br>{{ $reserva->codigo }} · Emitido el {{ now()->format('d/m/Y H:i') }}</div>
+    <div class="pie">Documento interno de RentaEquipos. No reemplaza a la factura electrónica.<br>{{ $reserva->codigo }} · Emitido el {{ now()->format('d/m/Y H:i') }}</div>
 
     <div class="banda">
         <table>
@@ -106,7 +106,7 @@
             <td class="numero">
                 <span class="suave">Cliente</span><br>
                 <strong style="font-size: 13px">{{ $reserva->cliente->name }}</strong><br>
-                DNI {{ $reserva->cliente->dni }}<br>
+                Cédula {{ $reserva->cliente->cedula }}<br>
                 {{ $reserva->cliente->email }}
             </td>
         </tr>
@@ -114,7 +114,7 @@
 
     <table class="fichas">
         <tr>
-            <td><span class="suave">Recojo</span><strong>{{ $recojo }}</strong></td>
+            <td><span class="suave">Retiro</span><strong>{{ $retiro }}</strong></td>
             <td><span class="suave">Devolución</span><strong>{{ $devolucion }}</strong></td>
             <td><span class="suave">Duración</span><strong>{{ $dias($reserva->dias) }}</strong></td>
             <td class="ultima"><span class="suave">Equipos</span><strong>{{ $reserva->items->count() }}</strong></td>
@@ -135,13 +135,13 @@
                         <strong>{{ $item->equipo->nombre }}</strong><br>
                         <span class="suave">Serie {{ $item->equipo->numero_serie }}</span>
                         @foreach ($item->inspeccion?->danos ?? [] as $dano)
-                            <br><span style="color: #be123c">Daño: {{ $dano->descripcion }} ({{ $soles($dano->costo) }})</span>
+                            <br><span style="color: #be123c">Daño: {{ $dano->descripcion }} ({{ $dolares($dano->costo) }})</span>
                         @endforeach
                     </td>
-                    <td class="numero">{{ $soles($item->tarifa_aplicada) }}</td>
+                    <td class="numero">{{ $dolares($item->tarifa_aplicada) }}</td>
                     <td class="numero">{{ $reserva->dias }}</td>
-                    <td class="numero">{{ $soles($item->subtotal) }}</td>
-                    <td class="numero">{{ $soles($item->deposito_aplicado) }}</td>
+                    <td class="numero">{{ $dolares($item->subtotal) }}</td>
+                    <td class="numero">{{ $dolares($item->deposito_aplicado) }}</td>
                 </tr>
             @endforeach
         </tbody>
@@ -154,7 +154,7 @@
                     <div class="nota"><strong>Qué sigue</strong>{{ $siguiente }}</div>
                 @endif
                 @if (in_array($estado, [EstadoReserva::CONFIRMADA, EstadoReserva::EN_CURSO], true))
-                    <div class="nota"><strong>Tu depósito es una garantía</strong>Se te devuelven los {{ $soles($reserva->total_deposito) }} completos si entregas a tiempo y sin daños.</div>
+                    <div class="nota"><strong>Tu depósito es una garantía</strong>Se te devuelven los {{ $dolares($reserva->total_deposito) }} completos si entregas a tiempo y sin daños.</div>
                 @elseif ($cancelada)
                     <div class="nota"><strong>Reserva cancelada</strong>Se canceló el {{ $reserva->cancelado_en?->format('d/m/Y H:i') }}.</div>
                 @elseif ($cerrada)
@@ -164,13 +164,13 @@
             <td>
                 <table class="montos">
                     @if ((float) $reserva->descuento > 0)
-                        <tr><td>Alquiler sin descuento</td><td class="numero">{{ $soles($reserva->subtotal) }}</td></tr>
-                        <tr><td>Descuento por {{ $dias($reserva->dias) }}</td><td class="numero">− {{ $soles($reserva->descuento) }}</td></tr>
+                        <tr><td>Alquiler sin descuento</td><td class="numero">{{ $dolares($reserva->subtotal) }}</td></tr>
+                        <tr><td>Descuento por {{ $dias($reserva->dias) }}</td><td class="numero">− {{ $dolares($reserva->descuento) }}</td></tr>
                     @endif
-                    <tr><td>Alquiler</td><td class="numero">{{ $soles($reserva->total_alquiler) }}</td></tr>
-                    <tr><td>Depósito de garantía</td><td class="numero">{{ $soles($reserva->total_deposito) }}</td></tr>
+                    <tr><td>Alquiler</td><td class="numero">{{ $dolares($reserva->total_alquiler) }}</td></tr>
+                    <tr><td>Depósito de garantía</td><td class="numero">{{ $dolares($reserva->total_deposito) }}</td></tr>
                     <tr class="aire"><td colspan="2"></td></tr>
-                    <tr class="total"><td>Total pagado</td><td class="numero">{{ $soles($reserva->totalAPagar()) }}</td></tr>
+                    <tr class="total"><td>Total pagado</td><td class="numero">{{ $dolares($reserva->totalAPagar()) }}</td></tr>
                 </table>
             </td>
         </tr>
@@ -181,15 +181,15 @@
             <h2>{{ $cerrada ? 'Liquidación del depósito' : 'Devolución por cancelación' }}</h2>
             <table class="montos">
                 @if ($cerrada)
-                    <tr><td>Depósito de garantía</td><td class="numero">{{ $soles($reserva->total_deposito) }}</td></tr>
-                    <tr><td>Multa por atraso ({{ $dias($reserva->dias_atraso) }})</td><td class="numero">− {{ $soles($reserva->multa_retraso) }}</td></tr>
-                    <tr><td>Daños</td><td class="numero">− {{ $soles($reserva->costo_danos) }}</td></tr>
+                    <tr><td>Depósito de garantía</td><td class="numero">{{ $dolares($reserva->total_deposito) }}</td></tr>
+                    <tr><td>Multa por atraso ({{ $dias($reserva->dias_atraso) }})</td><td class="numero">− {{ $dolares($reserva->multa_retraso) }}</td></tr>
+                    <tr><td>Daños</td><td class="numero">− {{ $dolares($reserva->costo_danos) }}</td></tr>
                     <tr class="aire"><td colspan="2"></td></tr>
                 @endif
                 @if ($deuda > 0)
-                    <tr class="total rojo"><td>Deuda generada</td><td class="numero">{{ $soles($deuda) }}</td></tr>
+                    <tr class="total rojo"><td>Deuda generada</td><td class="numero">{{ $dolares($deuda) }}</td></tr>
                 @else
-                    <tr class="total verde"><td>Reembolso al cliente</td><td class="numero">{{ $soles($reserva->monto_reembolso) }}</td></tr>
+                    <tr class="total verde"><td>Reembolso al cliente</td><td class="numero">{{ $dolares($reserva->monto_reembolso) }}</td></tr>
                 @endif
             </table>
         </div>
@@ -204,7 +204,7 @@
                     <td>{{ $pago->created_at->format('d/m/Y H:i') }}</td>
                     <td>{{ $pago->tipo->etiqueta() }}</td>
                     <td>{{ collect([$pago->metodo ? ucfirst(strtolower($pago->metodo->value)) : null, $pago->referencia])->filter()->join(' · ') }}</td>
-                    <td class="numero">{{ $soles($pago->monto) }}</td>
+                    <td class="numero">{{ $dolares($pago->monto) }}</td>
                 </tr>
             @endforeach
         </tbody>

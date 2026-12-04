@@ -21,4 +21,15 @@ return [
 
     // RN-10: duración máxima de un alquiler
     'max_dias_alquiler' => 30,
+
+    // RN-14: los precios ya incluyen IVA
+    'iva' => 0.15,
+
+    // RF-45: datos ficticios del emisor. Este RUC no existe: no hay provincia 99.
+    'emisor' => [
+        'nombre' => 'RentaEquipos',
+        'ruc' => '9900000000001',
+        'direccion' => 'Empresa ficticia de un proyecto académico',
+        'serie' => '001-001', // establecimiento y punto de emisión
+    ],
 ];

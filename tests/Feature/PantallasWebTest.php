@@ -97,15 +97,15 @@ class PantallasWebTest extends TestCase
     {
         $cliente = User::factory()->create();
         $empleado = User::factory()->empleado()->create();
-        $equipo = Equipo::factory()->create(); // S/ 80 por día, depósito 500, valor 2 000
+        $equipo = Equipo::factory()->create(); // $ 80 por día, depósito 500, valor 2 000
 
         // El cliente reserva y paga
         $this->actingAs($cliente)->post('/reservas', [
             'equipos' => [$equipo->id], 'fecha_inicio' => '2027-03-01', 'fecha_fin' => '2027-03-04',
         ])->assertRedirect();
         $reserva = Reserva::firstOrFail();
-        $this->get("/reservas/{$reserva->id}")->assertOk()->assertSee($reserva->codigo)->assertSee('S/ 740.00');
-        $this->post("/reservas/{$reserva->id}/pagar", ['metodo' => 'YAPE'])->assertSessionHas('ok');
+        $this->get("/reservas/{$reserva->id}")->assertOk()->assertSee($reserva->codigo)->assertSee('$ 740.00');
+        $this->post("/reservas/{$reserva->id}/pagar", ['metodo' => 'DEUNA'])->assertSessionHas('ok');
 
         // Otra reserva del mismo equipo en fechas cruzadas vuelve con error
         $this->from('/reservas/nueva')->post('/reservas', [
@@ -202,7 +202,7 @@ class PantallasWebTest extends TestCase
 
         $this->get('/')->assertOk()
             ->assertSee('Cámara de prueba')->assertSee('Taladro de prueba')->assertDontSee('Equipo averiado')
-            ->assertSee('S/ 740.00') // ejemplo: 3 × 80 + 500
+            ->assertSee('$ 740.00') // ejemplo: 3 × 80 + 500
             ->assertSee('Iniciar sesión');
         $this->get("/?categoria={$camara->categoria_id}")->assertOk()->assertSee('Cámara de prueba')->assertDontSee('Taladro de prueba');
         $this->get('/?categoria=999999')->assertOk()->assertSee('Taladro de prueba');
@@ -266,7 +266,7 @@ class PantallasWebTest extends TestCase
         $this->actingAs(User::factory()->create())->post('/reservas', [
             'equipos' => [Equipo::factory()->create(['tarifa_diaria' => 80])->id], 'fecha_inicio' => '2027-02-05', 'fecha_fin' => '2027-02-08',
         ]);
-        $this->post('/reservas/'.Reserva::firstOrFail()->id.'/pagar', ['metodo' => 'YAPE']);
+        $this->post('/reservas/'.Reserva::firstOrFail()->id.'/pagar', ['metodo' => 'DEUNA']);
         $this->travelTo(Carbon::parse('2027-03-31 10:00:00'));
 
         $meses = $this->actingAs(User::factory()->admin()->create())->get('/dashboard')->assertOk()->viewData('ingresosPorMes');
@@ -288,7 +288,7 @@ class PantallasWebTest extends TestCase
             $this->assertArrayHasKey($estado, $estados->all(), "Falta una reserva {$estado}");
         }
 
-        // El "ejemplo de Juan": 2 días de atraso y daño leve → reembolso de S/ 60
+        // El "ejemplo de Juan": 2 días de atraso y daño leve → reembolso de $ 60
         $this->assertTrue(Reserva::where('multa_retraso', 240)->where('costo_danos', 200)->where('monto_reembolso', 60)->exists());
 
         // Volver a sembrar no duplica datos
@@ -306,10 +306,10 @@ class PantallasWebTest extends TestCase
         $url = "/reservas/{$reserva->id}/comprobante";
 
         $this->get($url)->assertRedirect("/reservas/{$reserva->id}")->assertSessionHas('error');
-        $this->get("/reservas/{$reserva->id}")->assertDontSee('Descargar comprobante');
+        $this->get("/reservas/{$reserva->id}")->assertDontSee('Descargar resumen');
 
-        $this->post("/reservas/{$reserva->id}/pagar", ['metodo' => 'YAPE', 'referencia' => 'OP-123']);
-        $this->get("/reservas/{$reserva->id}")->assertSee('Descargar comprobante');
+        $this->post("/reservas/{$reserva->id}/pagar", ['metodo' => 'DEUNA', 'referencia' => 'OP-123']);
+        $this->get("/reservas/{$reserva->id}")->assertSee('Descargar resumen');
         $pdf = $this->get($url)->assertOk()->assertHeader('content-type', 'application/pdf')->assertDownload("comprobante-{$reserva->codigo}.pdf");
         $this->assertStringStartsWith('%PDF-', $pdf->getContent());
 
@@ -324,9 +324,9 @@ class PantallasWebTest extends TestCase
 
         $this->view('pdf.comprobante', ['reserva' => $reserva])
             ->assertSee($reserva->codigo)
-            ->assertSee('Total pagado')->assertSee('S/ 740.00')
+            ->assertSee('Total pagado')->assertSee('$ 740.00')
             ->assertSee('Rayón superficial en el lente')
-            ->assertSee('Reembolso al cliente')->assertSee('S/ 60.00');
+            ->assertSee('Reembolso al cliente')->assertSee('$ 60.00');
     }
 
     public function test_el_login_muestra_una_foto_por_categoria(): void
@@ -353,6 +353,52 @@ class PantallasWebTest extends TestCase
         foreach (['equipos/b.png', 'equipos/no-existe.jpg', null] as $imagen) {
             $this->assertNull(Equipo::factory()->make(['imagen' => $imagen])->imagenParaPdf());
         }
+    }
+
+    public function test_el_dashboard_del_cliente_muestra_primero_lo_mas_urgente(): void
+    {
+        $cliente = User::factory()->create();
+        $this->actingAs($cliente)->get('/dashboard')->assertOk()->assertSee('¿Qué vas a alquilar?');
+
+        $crear = function (string $inicio, string $fin): Reserva {
+            $this->post('/reservas', ['equipos' => [Equipo::factory()->create()->id], 'fecha_inicio' => $inicio, 'fecha_fin' => $fin]);
+
+            return Reserva::latest('id')->firstOrFail();
+        };
+        $pagada = $crear('2027-03-02', '2027-03-05');
+        $this->post("/reservas/{$pagada->id}/pagar", ['metodo' => 'DEUNA']);
+        $this->get('/dashboard')->assertOk()->assertSee('Recoge mañana')->assertSee('$ 500.00'); // depósito en garantía
+
+        $sinPagar = $crear('2027-03-10', '2027-03-12');
+        $respuesta = $this->get('/dashboard')->assertOk()->assertSee('Paga antes de las 10:30')->assertSee('Recoge mañana');
+        $this->assertTrue($respuesta->viewData('principal')['reserva']->is($sinPagar));
+
+        $this->travelTo(Carbon::parse('2027-03-02 09:00:00'));
+        $this->actingAs(User::factory()->empleado()->create())->post("/reservas/{$pagada->id}/entregar");
+        $this->travelTo(Carbon::parse('2027-03-07 09:00:00'));
+        $this->actingAs($cliente)->get('/dashboard')->assertOk()->assertSee('Debías devolver hace 2 días')->assertDontSee('Paga antes');
+
+        $cliente->update(['deuda' => 50]);
+        $this->actingAs($cliente->fresh())->get('/dashboard')->assertOk()->assertSee('Pagar mi deuda')->assertDontSee('Libres hoy');
+    }
+
+    public function test_el_empleado_resuelve_sus_tareas_desde_el_dashboard(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $empleado = User::where('email', 'empleado@renta.test')->firstOrFail();
+        $totales = fn () => array_map(fn ($c) => $c['reservas']->count(), $this->get('/dashboard')->assertOk()->viewData('columnas'));
+
+        $this->actingAs($empleado);
+        $this->assertSame([1, 1, 1], $totales()); // la cámara de María, el drone atrasado y el parlante devuelto
+        $this->get('/dashboard')->assertSee('Tienes 3 tareas pendientes')->assertSee('2 días de atraso');
+
+        $entrega = Reserva::where('estado', EstadoReserva::CONFIRMADA)->firstOrFail();
+        $this->from('/dashboard')->post("/reservas/{$entrega->id}/entregar")->assertRedirect('/dashboard')->assertSessionHas('ok');
+        $this->assertSame([0, 1, 1], $totales());
+
+        // Las dos reservas en curso aparecen en la agenda el día que vencen
+        $agenda = $this->get('/dashboard')->viewData('agenda');
+        $this->assertSame([0, 1, 1, 0, 0, 0, 0], $agenda->map(fn ($a) => $a['devoluciones']->count())->all());
     }
 
     private function reservaDevuelta(): Reserva

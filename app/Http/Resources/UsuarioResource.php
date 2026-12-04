@@ -12,7 +12,7 @@ class UsuarioResource extends JsonResource
         return [
             'id' => $this->id,
             'nombre' => $this->name,
-            'dni' => $this->dni,
+            'cedula' => $this->cedula,
             'telefono' => $this->telefono,
             'email' => $this->email,
             'rol' => $this->rol->value,

@@ -65,6 +65,11 @@ return [
             'transport' => 'resend',
         ],
 
+        // API por HTTPS: funciona en Railway, que bloquea SMTP en los planes básicos
+        'brevo' => [
+            'transport' => 'brevo',
+        ],
+
         'sendmail' => [
             'transport' => 'sendmail',
             'path' => env('MAIL_SENDMAIL_PATH', '/usr/sbin/sendmail -bs -i'),

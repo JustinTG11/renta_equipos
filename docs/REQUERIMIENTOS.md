@@ -13,7 +13,7 @@ Este documento describe los requerimientos del backend de un negocio que alquila
 
 ### 1.2 Alcance
 - **Incluye:** API REST, pantallas web (Blade) para los tres roles, base de datos, reglas de negocio, autenticación y roles, tareas automáticas programadas, reportes, datos de demostración y pruebas automatizadas.
-- **No incluye:** pasarela de pago real (los pagos se registran de forma simulada), facturación electrónica, aplicación móvil.
+- **No incluye:** pasarela de pago real (los pagos se registran de forma simulada), facturación electrónica real ante el SRI (solo se simula, RF-45), aplicación móvil.
 
 ### 1.3 Definiciones
 | Término | Significado |
@@ -41,7 +41,7 @@ Prioridad: **Alta** = imprescindible, **Media** = importante, **Baja** = deseabl
 ### Módulo 1 — Autenticación y usuarios
 | ID | Requerimiento | Actor | Prioridad |
 |---|---|---|---|
-| RF-01 | El sistema debe permitir que un cliente se registre con nombre, DNI, correo, teléfono y contraseña. | Cliente | Alta |
+| RF-01 | El sistema debe permitir que un cliente se registre con nombre, cédula, correo, teléfono y contraseña. | Cliente | Alta |
 | RF-02 | El sistema debe permitir iniciar sesión con correo y contraseña y devolver un token de acceso. | Todos | Alta |
 | RF-03 | El sistema debe permitir cerrar sesión invalidando el token. | Todos | Alta |
 | RF-04 | El sistema debe restringir cada operación según el rol del usuario (cliente, empleado, administrador). | Sistema | Alta |
@@ -105,14 +105,16 @@ Prioridad: **Alta** = imprescindible, **Media** = importante, **Baja** = deseabl
 | ID | Requerimiento | Actor | Prioridad |
 |---|---|---|---|
 | RF-36 | El sistema debe ofrecer pantallas web con inicio de sesión por sesión de navegador, además de la API con token. | Todos | Media |
-| RF-37 | Cada rol debe ver un dashboard con indicadores propios: el cliente sus reservas y deuda; el empleado lo que debe entregar, recibir e inspeccionar; el administrador equipos, reservas activas, retrasos, ingresos del mes y un gráfico de los últimos 6 meses. | Todos | Media |
+| RF-37 | Cada rol debe ver un dashboard con indicadores propios: el cliente lo más urgente que debe hacer, sus reservas, su depósito y su deuda; el empleado un tablero para entregar, recibir e inspeccionar, con la agenda de 7 días; el administrador equipos, reservas activas, retrasos, ingresos del mes y un gráfico de los últimos 6 meses. | Todos | Media |
 | RF-38 | El cliente debe poder reservar desde el catálogo (viendo el total estimado mientras elige equipos y fechas), pagar, cancelar y pagar su deuda desde el navegador. | Cliente | Media |
 | RF-39 | El empleado debe poder entregar, recibir devoluciones e inspeccionar daños desde una pantalla de operaciones. | Empleado | Media |
 | RF-40 | El administrador debe poder registrar y editar equipos, cambiar su estado, bloquear usuarios y ver los reportes en pantalla. | Admin | Media |
 | RF-41 | El sistema debe incluir datos de demostración con reservas en todos los estados del flujo. | Sistema | Baja |
 | RF-42 | El administrador debe poder subir, cambiar y quitar la foto de cada equipo (JPG, PNG o WEBP de hasta 3 MB), desde la web o la API. El catálogo muestra la foto; si no hay, un ícono según la categoría. Al reemplazar una foto se borra la anterior. | Admin | Baja |
-| RF-43 | El cliente (solo sus reservas) y el personal deben poder descargar un comprobante en PDF de las reservas pagadas, con los equipos, montos y movimientos; si la reserva está cerrada, incluye la liquidación. No reemplaza a una boleta o factura electrónica. | Cliente | Media |
+| RF-43 | El cliente (solo sus reservas) y el personal deben poder descargar un comprobante en PDF de las reservas pagadas, con los equipos, montos y movimientos; si la reserva está cerrada, incluye la liquidación. No reemplaza a la factura electrónica. | Cliente | Media |
 | RF-44 | El sistema debe tener una página de inicio pública con los equipos, sus precios, el funcionamiento del alquiler y las preguntas frecuentes, sin necesidad de iniciar sesión. | Todos | Baja |
+| RF-45 | Al pagar, el sistema debe emitir una factura electrónica **simulada** por el alquiler, con cédula o RUC y el formato de Ecuador (RIDE): número `001-001-000000001`, IVA, clave de acceso de 49 dígitos con su código de barras y un código QR que lleva a una página pública de verificación. Al cancelar una reserva pagada debe emitir una nota de crédito por el alquiler devuelto. No se envía nada al SRI y el documento debe decir que no tiene valor tributario. | Sistema | Media |
+| RF-46 | El sistema debe enviar cada comprobante en PDF al correo del cliente. Si el correo falla, el pago se conserva y se puede reenviar desde la reserva. A los usuarios de prueba (`.test`) no se les envía. | Sistema | Media |
 
 ---
 
@@ -133,6 +135,7 @@ Prioridad: **Alta** = imprescindible, **Media** = importante, **Baja** = deseabl
 | **RN-11** | Solo se pueden reservar equipos en estado DISPONIBLE. |
 | **RN-12** | Los precios se guardan en la reserva al momento de crearla; un cambio de tarifa posterior no afecta reservas existentes. |
 | **RN-13** | Solo se entregan equipos en estado DISPONIBLE y que ningún otro cliente tenga sin devolver. |
+| **RN-14** | Los precios incluyen IVA (15 %). Solo se factura el alquiler: el depósito es una garantía y no lleva IVA. Los comprobantes son simulados y no tienen valor tributario. |
 
 ### 3.1 Máquina de estados de la reserva
 
@@ -174,7 +177,7 @@ Cualquier otra transición es inválida y la API responde **409 Conflict**.
 | RNF-17 | Documentación | Documentación de endpoints con ejemplos de petición y respuesta. |
 | RNF-19 | Usabilidad web | Las pantallas funcionan sin dependencias externas (CSS propio, sin npm), se adaptan a celular y muestran los mensajes de éxito y de error en español. |
 | RNF-20 | Consistencia | Las pantallas y la API usan el mismo servicio de negocio (`ReservaService`), así que aplican exactamente las mismas reglas. |
-| RNF-18 | Zona horaria | El sistema opera en `America/Lima`. |
+| RNF-18 | Zona horaria | El sistema opera en `America/Guayaquil`. |
 
 ---
 
@@ -221,16 +224,16 @@ Cualquier otra transición es inválida y la API responde **409 Conflict**.
 
 ## 7. Ejemplo de liquidación (para la presentación)
 
-Juan alquila una cámara Sony (tarifa S/ 80 por día, depósito S/ 500, valor de reposición S/ 2 000) por 3 días.
+Juan alquila una cámara Sony (tarifa $ 80 por día, depósito $ 500, valor de reposición $ 2 000) por 3 días.
 
 | Concepto | Cálculo | Monto |
 |---|---|---|
-| Alquiler | 3 × 80 | S/ 240.00 |
-| Depósito | — | S/ 500.00 |
-| **Pago inicial** | | **S/ 740.00** |
-| Multa (devolvió 2 días tarde) | 2 × 80 × 1.5 | − S/ 240.00 |
-| Daño LEVE en el lente | 10 % × 2 000 | − S/ 200.00 |
-| **Reembolso del depósito** | 500 − 240 − 200 | **S/ 60.00** |
+| Alquiler | 3 × 80 | $ 240.00 |
+| Depósito | — | $ 500.00 |
+| **Pago inicial** | | **$ 740.00** |
+| Multa (devolvió 2 días tarde) | 2 × 80 × 1.5 | − $ 240.00 |
+| Daño LEVE en el lente | 10 % × 2 000 | − $ 200.00 |
+| **Reembolso del depósito** | 500 − 240 − 200 | **$ 60.00** |
 
 ---
 
@@ -262,8 +265,9 @@ Juan alquila una cámara Sony (tarifa S/ 80 por día, depósito S/ 500, valor de
 | RNF-05 | `AppServiceProvider` (limitadores `api` y `login`) | — |
 | RNF-08 | `lockForUpdate()` en `ReservaService::crear` | Prueba manual: 10 peticiones simultáneas → 1 creada, 9 rechazadas con 409 |
 | RNF-11 | `lang/es/validation.php`, `bootstrap/app.php` | — |
-| RF-36 a RF-40 | `app/Http/Controllers/Web/*`, `resources/views/*`, `routes/web.php` | `tests/Feature/PantallasWebTest.php` (22 pruebas) |
+| RF-36 a RF-40 | `app/Http/Controllers/Web/*`, `resources/views/*`, `routes/web.php` | `tests/Feature/PantallasWebTest.php` (24 pruebas) |
 | RF-41 | `database/seeders/ReservasDemoSeeder.php` | `test_el_seeder_crea_reservas_de_demostracion_en_todos_los_estados` |
 | RF-42 | `app/Services/ImagenEquipoService.php`, comando `equipos:cargar-fotos`, `database/seeders/imagenes/` | `tests/Feature/ImagenEquipoTest.php` (4 pruebas) |
 | RF-43 | `Web\ReservaController@comprobante`, `resources/views/pdf/comprobante.blade.php` (librería `barryvdh/laravel-dompdf`) | `test_el_comprobante_en_pdf_…`, `test_el_comprobante_muestra_la_liquidacion_…` |
 | RF-10, RF-44 | `Web\EquipoController` (ficha y calendario), `Web\InicioController`, `Equipo::rangosOcupados` | `test_la_ficha_del_equipo_…`, `test_la_pagina_de_inicio_…` |
+| RF-45, RF-46, RN-14 | `ComprobanteService`, `App\Mail\ComprobanteEmitido`, `Web\ComprobanteController`, comando `comprobantes:emitir-faltantes` | `tests/Feature/ComprobanteTest.php` (9 pruebas) |

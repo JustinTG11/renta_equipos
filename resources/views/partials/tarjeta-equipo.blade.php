@@ -13,9 +13,9 @@
     <div class="equipo-cuerpo">
         <h3><a href="{{ route('equipos.show', $equipo) }}" class="equipo-enlace">{{ $equipo->nombre }}</a></h3>
         <small>{{ $equipo->marca }} {{ $equipo->modelo }}</small>
-        <small><x-icono nombre="escudo" tam="14" /> Depósito de garantía: S/ {{ number_format((float) $equipo->monto_deposito, 2) }}</small>
+        <small><x-icono nombre="escudo" tam="14" /> Depósito de garantía: $ {{ number_format((float) $equipo->monto_deposito, 2) }}</small>
         <div class="equipo-fila">
-            <div class="precio">S/ {{ number_format((float) $equipo->tarifa_diaria, 2) }} <small class="suave">por día</small></div>
+            <div class="precio">$ {{ number_format((float) $equipo->tarifa_diaria, 2) }} <small class="suave">por día</small></div>
             <span class="etiqueta {{ $ocupado ? 'naranja' : 'verde' }}">{{ $ocupado ? 'Ocupado hoy' : 'Libre hoy' }}</span>
         </div>
         @if (! auth()->user()?->esPersonal())

@@ -10,7 +10,7 @@
                 <figcaption>
                     <span class="vitrina-categoria"><x-icono :nombre="$estilo['icono']" tam="14" /> {{ $e->categoria->nombre }}</span>
                     <strong>{{ $e->nombre }}</strong>
-                    <span class="vitrina-precio"><b>S/ {{ number_format((float) $e->tarifa_diaria, 2) }}</b> por día</span>
+                    <span class="vitrina-precio"><b>$ {{ number_format((float) $e->tarifa_diaria, 2) }}</b> por día</span>
                 </figcaption>
             </figure>
         @endforeach

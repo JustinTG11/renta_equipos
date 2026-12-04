@@ -31,7 +31,7 @@ class ReservasDemoSeeder extends Seeder
             $this->irA($creadaHaceDias);
             $reserva = $servicio->crear($cliente, array_map($equipo, $series), $this->fecha($inicio), $this->fecha($fin));
 
-            return $servicio->pagar($reserva, $cliente, MetodoPago::YAPE, 'OP-'.random_int(100000, 999999));
+            return $servicio->pagar($reserva, $cliente, MetodoPago::DEUNA, 'OP-'.random_int(100000, 999999));
         };
 
         // 1. CERRADA a tiempo y sin daños (María, guitarra + amplificador)
@@ -42,7 +42,7 @@ class ReservasDemoSeeder extends Seeder
         $servicio->devolver($r, $empleado);
         $servicio->inspeccionar($r, $empleado, $this->sinDanos($r));
 
-        // 2. CERRADA con 2 días de atraso y daño leve: el "ejemplo de Juan" (reembolso S/ 60)
+        // 2. CERRADA con 2 días de atraso y daño leve: el "ejemplo de Juan" (reembolso $ 60)
         $r = $pagada($juan, ['RE-1001'], -10, -7, 12);
         $this->irA(10, 9);
         $servicio->entregar($r, $empleado);

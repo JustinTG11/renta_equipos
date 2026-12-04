@@ -21,6 +21,8 @@ use Illuminate\Support\Str;
  */
 class ReservaService
 {
+    public function __construct(private readonly ComprobanteService $comprobantes) {}
+
     /**
      * CU-01: crear una reserva (RF-12 a RF-15, RN-01, RN-02, RN-03, RN-09, RN-10, RN-11).
      *
@@ -34,7 +36,7 @@ class ReservaService
             throw ReglaNegocioException::prohibido(
                 $cliente->bloqueado
                     ? 'Tu cuenta está bloqueada. Comunícate con el administrador.'
-                    : "Tienes una deuda pendiente de S/ {$cliente->deuda}. Págala para poder reservar."
+                    : "Tienes una deuda pendiente de $ {$cliente->deuda}. Págala para poder reservar."
             );
         }
 
@@ -110,10 +112,14 @@ class ReservaService
         });
     }
 
-    /** RF-16: pagar alquiler + depósito. */
-    public function pagar(Reserva $reserva, User $cliente, MetodoPago $metodo, ?string $referencia = null): Reserva
+    /**
+     * RF-16: pagar alquiler + depósito. RF-45: emite la factura, con cédula o con los datos de una empresa.
+     *
+     * @param  array{ruc: string, razon_social: string}|null  $empresa
+     */
+    public function pagar(Reserva $reserva, User $cliente, MetodoPago $metodo, ?string $referencia = null, ?array $empresa = null): Reserva
     {
-        return DB::transaction(function () use ($reserva, $cliente, $metodo, $referencia) {
+        [$reserva, $comprobante] = DB::transaction(function () use ($reserva, $cliente, $metodo, $referencia, $empresa) {
             $reserva = $this->bloquear($reserva);
 
             if ($reserva->estado === EstadoReserva::PENDIENTE_PAGO && $reserva->expira_en->isPast()) {
@@ -128,20 +134,26 @@ class ReservaService
 
             $reserva->update(['pagado_en' => now()]);
 
-            return $reserva;
+            return [$reserva, $this->comprobantes->emitirPorPago($reserva, $empresa)];
         });
+
+        // Fuera de la transacción: un correo lento no debe dejar filas bloqueadas.
+        $this->comprobantes->enviar($comprobante);
+
+        return $reserva;
     }
 
     /** RF-17 y RN-08: cancelar con política de reembolso. */
     public function cancelar(Reserva $reserva, User $usuario, ?string $motivo = null): Reserva
     {
-        return DB::transaction(function () use ($reserva, $usuario, $motivo) {
+        [$reserva, $nota] = DB::transaction(function () use ($reserva, $usuario, $motivo) {
             $reserva = $this->bloquear($reserva);
             $estabaPagada = $reserva->estado === EstadoReserva::CONFIRMADA;
 
             $this->cambiarEstado($reserva, EstadoReserva::CANCELADA, $usuario, $motivo ?? 'Cancelada por el usuario');
 
             $reembolso = 0.0;
+            $nota = null;
             if ($estabaPagada) {
                 $horasDeAnticipacion = now()->diffInHours($reserva->fecha_inicio->copy()->startOfDay(), false);
                 $porcentaje = $horasDeAnticipacion >= config('alquiler.horas_cancelacion_sin_penalidad')
@@ -151,12 +163,19 @@ class ReservaService
                 // El depósito siempre se devuelve completo.
                 $reembolso = round((float) $reserva->total_alquiler * $porcentaje + (float) $reserva->total_deposito, 2);
                 $this->registrarPago($reserva, $reserva->cliente, TipoPago::REEMBOLSO, $reembolso, null, 'Cancelación');
+                $nota = $this->comprobantes->emitirNotaCredito($reserva, round($reembolso - (float) $reserva->total_deposito, 2));
             }
 
             $reserva->update(['cancelado_en' => now(), 'monto_reembolso' => $reembolso]);
 
-            return $reserva;
+            return [$reserva, $nota];
         });
+
+        if ($nota) {
+            $this->comprobantes->enviar($nota);
+        }
+
+        return $reserva;
     }
 
     /** RF-20 y RF-21: el empleado entrega los equipos. */
@@ -308,7 +327,7 @@ class ReservaService
                 $reserva,
                 EstadoReserva::CERRADA,
                 $empleado,
-                $deuda > 0 ? "Liquidada con deuda de S/ {$deuda}" : "Liquidada con reembolso de S/ {$reembolso}"
+                $deuda > 0 ? "Liquidada con deuda de $ {$deuda}" : "Liquidada con reembolso de $ {$reembolso}"
             );
 
             $reserva->update([
@@ -333,7 +352,7 @@ class ReservaService
                 throw new ReglaNegocioException('No tienes deudas pendientes.');
             }
             if ($monto > $deuda) {
-                throw new ReglaNegocioException("El monto supera tu deuda (S/ {$cliente->deuda}).", 422);
+                throw new ReglaNegocioException("El monto supera tu deuda ($ {$cliente->deuda}).", 422);
             }
 
             $cliente->pagos()->create([

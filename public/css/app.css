@@ -657,3 +657,92 @@ table.calendario { width: 100%; table-layout: fixed; border-collapse: collapse; 
     .vitrina-controles { margin-top: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .panel-bienvenida::before, .panel-bienvenida::after { animation: none; } }
+
+/* ================= Dashboard del cliente ================= */
+.titulo-seccion { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.siguiente { flex-wrap: nowrap; padding: 24px 32px 24px 24px; }
+.siguiente.urgente { background: linear-gradient(135deg, #9f1239, #be123c 55%, #c2410c); }
+.siguiente.urgente .boton { color: #9f1239; }
+.siguiente-foto { position: relative; flex: 0 0 190px; height: 160px; }
+.siguiente-foto img { width: 100%; height: 100%; object-fit: cover; border-radius: 16px; border: 4px solid #fff; background: #fff; }
+.siguiente-foto span { position: absolute; right: -8px; bottom: -8px; padding: 4px 11px; border-radius: 999px; font-weight: 800; color: #1e1b3a; background: #fff; box-shadow: var(--sombra-alta); }
+.siguiente-texto { flex: 1; min-width: 0; }
+.siguiente-estado { font-size: 13px; font-weight: 700; }
+.siguiente h2 { font-size: 1.8rem; margin: 4px 0 8px; }
+.siguiente p { color: #fff; }
+.pendientes { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.pendiente { display: flex; align-items: center; gap: 14px; padding: 14px 18px 14px 14px; color: var(--texto); }
+.pendiente:hover { text-decoration: none; box-shadow: var(--sombra-alta); }
+.pendiente:focus-visible { outline: 3px solid var(--primario); outline-offset: 2px; }
+.pendiente > span:not(.mini-icono) { flex: 1; min-width: 0; }
+.pendiente small { display: block; }
+.pendiente > .icono { color: var(--primario); }
+
+/* ================= Dashboard del empleado ================= */
+.de-cuatro { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tablero { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.tablero-columna { --tono: var(--azul-vivo); --claro: #eff5ff; padding: 18px 14px 14px; border-radius: 20px; border-top: 4px solid var(--tono); background: var(--claro); }
+.tablero-columna.morado { --tono: var(--morado-vivo); --claro: #f4f0ff; }
+.tablero-columna.naranja { --tono: var(--naranja-vivo); --claro: #fff5ec; }
+.tablero-columna h2 { padding: 0 6px; }
+.tablero-columna h2 .icono { color: var(--tono); }
+.tablero-columna .contador { margin-left: auto; min-width: 28px; padding: 2px 9px; border-radius: 999px; text-align: center; font-size: 13px; background: #fff; }
+.tarea { padding: 16px; }
+.tarea + .tarea { margin-top: 12px; }
+.tarea.atrasada { border-color: #fda4af; }
+.tarea-cliente { display: flex; align-items: center; gap: 10px; }
+.tarea-cliente small { display: block; }
+.tarea-equipos { display: grid; gap: 8px; margin: 14px 0; padding: 0; list-style: none; }
+.tarea-equipos li { display: flex; align-items: center; gap: 10px; font-size: 14px; line-height: 1.35; }
+.tarea-equipos small { display: block; }
+.tarea-nota { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; font-size: 12.5px; }
+.tablero-vacio { display: grid; justify-items: center; gap: 6px; padding: 28px 12px; text-align: center; color: var(--texto-suave); }
+.tablero-vacio .icono { color: var(--tono); }
+.agenda { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.agenda li { display: flex; flex-direction: column; gap: 6px; min-height: 96px; padding: 12px; border-radius: 12px; border: 1px solid var(--borde); font-size: 13.5px; }
+.agenda li.libre { background: #fafafd; }
+.agenda-cita { padding: 6px 9px; border-radius: 8px; font-weight: 700; color: var(--azul); background: var(--azul-fondo); }
+.agenda-cita.morado { color: var(--morado); background: var(--morado-fondo); }
+.agenda-cita small { display: block; font-weight: 500; color: inherit; overflow: hidden; text-overflow: ellipsis; }
+
+/* ================= Facturación electrónica simulada ================= */
+.comprobante { padding: 14px 0; border-top: 1px solid var(--borde); }
+.comprobante:last-child { padding-bottom: 0; }
+.comprobante-fila { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.comprobante > small { display: block; margin: 6px 0 12px; overflow-wrap: anywhere; }
+.tipo-comprobante { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 16px; padding: 0; border: 0; }
+.tipo-comprobante legend { padding: 0 0 6px; font-size: 13.5px; font-weight: 600; }
+.tipo-comprobante label { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border: 1.5px solid var(--borde); border-radius: 12px; cursor: pointer; font-size: 14px; }
+.tipo-comprobante label:has(:checked) { border-color: var(--primario); background: #f5f2ff; }
+.tipo-comprobante label:has(:focus-visible) { outline: 3px solid #c4b5fd; outline-offset: 2px; }
+.tipo-comprobante input { margin-top: 4px; accent-color: var(--primario); }
+.tipo-comprobante small { display: block; line-height: 1.3; }
+.datos-factura { display: none; }
+form:has([value="RUC"]:checked) .datos-factura { display: block; }
+.verificar { display: grid; justify-items: center; padding: 56px 0 72px; }
+.verificar .tarjeta { width: min(100%, 520px); padding: 32px; }
+.verificar h1 { margin-top: 16px; font-size: 1.4rem; }
+.verificar .aviso { margin-top: 24px; }
+.clave-acceso { margin: 18px 0 0; font-family: ui-monospace, Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; }
+.clave-acceso small { display: block; font-family: inherit; }
+
+@media (max-width: 1250px) { .de-cuatro { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) {
+    .de-cuatro { grid-template-columns: minmax(0, 1fr); }
+    .de-cuatro > :nth-child(n + 3) { display: none; }
+}
+@media (max-width: 1150px) {
+    .tablero { grid-template-columns: minmax(0, 1fr); }
+    .agenda { gap: 6px; }
+    .agenda li { padding: 9px; }
+}
+@media (max-width: 760px) {
+    .siguiente { flex-direction: column; align-items: stretch; gap: 18px; padding: 18px; }
+    .siguiente-foto { flex-basis: auto; height: 170px; }
+    .siguiente-foto span { right: 10px; bottom: 10px; }
+    .siguiente h2 { font-size: 1.5rem; }
+    .pendientes { grid-template-columns: minmax(0, 1fr); }
+    .agenda { grid-template-columns: minmax(0, 1fr); }
+    .agenda li { min-height: 0; }
+    .agenda li.libre { flex-direction: row; justify-content: space-between; }
+}

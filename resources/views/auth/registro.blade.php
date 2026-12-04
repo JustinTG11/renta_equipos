@@ -12,8 +12,8 @@
         </div>
         <div class="fila-campos">
             <div class="campo">
-                <label for="dni">DNI</label>
-                <input type="text" id="dni" name="dni" value="{{ old('dni') }}" required inputmode="numeric" maxlength="8">
+                <label for="cedula">Cédula</label>
+                <input type="text" id="cedula" name="cedula" value="{{ old('cedula') }}" required inputmode="numeric" maxlength="10" placeholder="10 números">
             </div>
             <div class="campo">
                 <label for="telefono">Teléfono</label>

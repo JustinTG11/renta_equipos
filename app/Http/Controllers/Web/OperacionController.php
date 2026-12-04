@@ -50,7 +50,7 @@ class OperacionController extends Controller
     {
         $reserva = $this->servicio->devolver($reserva, $request->user());
         $mensaje = $reserva->dias_atraso > 0
-            ? "Devolución registrada con {$reserva->dias_atraso} día(s) de atraso. Multa: S/ ".number_format((float) $reserva->multa_retraso, 2).'.'
+            ? "Devolución registrada con {$reserva->dias_atraso} día(s) de atraso. Multa: $ ".number_format((float) $reserva->multa_retraso, 2).'.'
             : 'Devolución registrada a tiempo.';
 
         return redirect()->route('operaciones.inspeccion', $reserva)->with('ok', $mensaje.' Ahora inspecciona los equipos.');
@@ -93,7 +93,7 @@ class OperacionController extends Controller
         $reserva = $this->servicio->inspeccionar($reserva, $request->user(), $inspecciones);
 
         return redirect()->route('reservas.show', $reserva)->with('ok', (float) $reserva->monto_deuda > 0
-            ? 'Reserva cerrada. El cliente quedó con una deuda de S/ '.number_format((float) $reserva->monto_deuda, 2).'.'
-            : 'Reserva cerrada. Reembolso al cliente: S/ '.number_format((float) $reserva->monto_reembolso, 2).'.');
+            ? 'Reserva cerrada. El cliente quedó con una deuda de $ '.number_format((float) $reserva->monto_deuda, 2).'.'
+            : 'Reserva cerrada. Reembolso al cliente: $ '.number_format((float) $reserva->monto_reembolso, 2).'.');
     }
 }

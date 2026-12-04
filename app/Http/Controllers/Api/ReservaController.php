@@ -68,7 +68,7 @@ class ReservaController extends Controller
     public function pagar(PagarRequest $request, Reserva $reserva): JsonResponse
     {
         Gate::authorize('pagar', $reserva);
-        $reserva = $this->servicio->pagar($reserva, $request->user(), MetodoPago::from($request->metodo), $request->referencia);
+        $reserva = $this->servicio->pagar($reserva, $request->user(), MetodoPago::from($request->metodo), $request->referencia, $request->empresa());
 
         return $this->respuesta($reserva, 200, 'Pago registrado. Reserva confirmada.');
     }
@@ -78,7 +78,7 @@ class ReservaController extends Controller
         Gate::authorize('cancelar', $reserva);
         $reserva = $this->servicio->cancelar($reserva, $request->user(), $request->motivo);
 
-        return $this->respuesta($reserva, 200, "Reserva cancelada. Reembolso: S/ {$reserva->monto_reembolso}");
+        return $this->respuesta($reserva, 200, "Reserva cancelada. Reembolso: $ {$reserva->monto_reembolso}");
     }
 
     public function entregar(Request $request, Reserva $reserva): JsonResponse
@@ -92,7 +92,7 @@ class ReservaController extends Controller
     {
         $reserva = $this->servicio->devolver($reserva, $request->user());
         $mensaje = $reserva->dias_atraso > 0
-            ? "Devolución registrada con {$reserva->dias_atraso} día(s) de atraso. Multa: S/ {$reserva->multa_retraso}"
+            ? "Devolución registrada con {$reserva->dias_atraso} día(s) de atraso. Multa: $ {$reserva->multa_retraso}"
             : 'Devolución registrada a tiempo.';
 
         return $this->respuesta($reserva, 200, $mensaje.' Falta la inspección.');
@@ -102,15 +102,15 @@ class ReservaController extends Controller
     {
         $reserva = $this->servicio->inspeccionar($reserva, $request->user(), $request->validated('inspecciones'));
         $mensaje = (float) $reserva->monto_deuda > 0
-            ? "Reserva cerrada. El cliente debe S/ {$reserva->monto_deuda}."
-            : "Reserva cerrada. Reembolso al cliente: S/ {$reserva->monto_reembolso}.";
+            ? "Reserva cerrada. El cliente debe $ {$reserva->monto_deuda}."
+            : "Reserva cerrada. Reembolso al cliente: $ {$reserva->monto_reembolso}.";
 
         return $this->respuesta($reserva, 200, $mensaje);
     }
 
     private function respuesta(Reserva $reserva, int $status = 200, ?string $mensaje = null): JsonResponse
     {
-        $reserva->refresh()->load(['cliente', 'items.equipo', 'items.inspeccion.danos', 'pagos', 'historial.usuario']);
+        $reserva->refresh()->load(['cliente', 'items.equipo', 'items.inspeccion.danos', 'pagos', 'comprobantes', 'historial.usuario']);
 
         return response()->json(array_filter([
             'message' => $mensaje,

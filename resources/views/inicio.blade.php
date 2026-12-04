@@ -2,7 +2,7 @@
 @section('titulo', 'Alquiler de equipos por días')
 
 @php
-    $soles = fn ($monto) => 'S/ '.number_format((float) $monto, 2);
+    $dolares = fn ($monto) => '$ '.number_format((float) $monto, 2);
     $descuento = (int) round(config('alquiler.porcentaje_descuento') * 100);
     $diasDescuento = config('alquiler.dias_para_descuento');
     $horas = config('alquiler.horas_cancelacion_sin_penalidad');
@@ -28,7 +28,7 @@
                     @foreach ($portada as $e)
                         <a href="{{ route('equipos.show', $e) }}">
                             <img src="{{ $e->imagenUrl() }}" alt="{{ $e->nombre }}">
-                            <span>{{ $e->nombre }}<b>{{ $soles($e->tarifa_diaria) }} por día</b></span>
+                            <span>{{ $e->nombre }}<b>{{ $dolares($e->tarifa_diaria) }} por día</b></span>
                         </a>
                     @endforeach
                 </div>
@@ -86,11 +86,11 @@
                 <div class="tarjeta">
                     <h3>{{ $ejemplo->nombre }}, {{ $dias }} días</h3>
                     <dl class="datos">
-                        <dt>Alquiler ({{ $dias }} × {{ $soles($ejemplo->tarifa_diaria) }})</dt><dd>{{ $soles($alquiler) }}</dd>
-                        <dt>Depósito de garantía</dt><dd>{{ $soles($ejemplo->monto_deposito) }}</dd>
-                        <dt class="total">Pagas al reservar</dt><dd class="total">{{ $soles($alquiler + (float) $ejemplo->monto_deposito) }}</dd>
-                        <dt>Te devolvemos al final</dt><dd class="texto-verde">− {{ $soles($ejemplo->monto_deposito) }}</dd>
-                        <dt class="total">Te costó</dt><dd class="total">{{ $soles($alquiler) }}</dd>
+                        <dt>Alquiler ({{ $dias }} × {{ $dolares($ejemplo->tarifa_diaria) }})</dt><dd>{{ $dolares($alquiler) }}</dd>
+                        <dt>Depósito de garantía</dt><dd>{{ $dolares($ejemplo->monto_deposito) }}</dd>
+                        <dt class="total">Pagas al reservar</dt><dd class="total">{{ $dolares($alquiler + (float) $ejemplo->monto_deposito) }}</dd>
+                        <dt>Te devolvemos al final</dt><dd class="texto-verde">− {{ $dolares($ejemplo->monto_deposito) }}</dd>
+                        <dt class="total">Te costó</dt><dd class="total">{{ $dolares($alquiler) }}</dd>
                     </dl>
                 </div>
             </div>

@@ -15,7 +15,7 @@ use Tests\TestCase;
 
 /**
  * Pruebas de las reglas de negocio del flujo de alquiler (RNF-14).
- * Equipo de referencia: tarifa S/ 80, depósito S/ 500, valor de reposición S/ 2 000.
+ * Equipo de referencia: tarifa $ 80, depósito $ 500, valor de reposición $ 2 000.
  */
 class FlujoAlquilerTest extends TestCase
 {
@@ -305,7 +305,7 @@ class FlujoAlquilerTest extends TestCase
             return (float) $this->getJson('/api/reportes/ingresos?desde=2027-03-01&hasta=2027-03-01')->assertOk()->json('resumen.ingresos_del_negocio');
         };
 
-        // Alquiler de S/ 240 cancelado con más de 48 h: se devuelve todo.
+        // Alquiler de $ 240 cancelado con más de 48 h: se devuelve todo.
         $id = $this->reservaPagada('2027-03-05', '2027-03-08');
         $this->assertSame(240.0, $ingresos());
         Sanctum::actingAs($this->cliente);
@@ -422,7 +422,7 @@ class FlujoAlquilerTest extends TestCase
     {
         Sanctum::actingAs($cliente);
 
-        return $this->postJson("/api/reservas/{$id}/pagar", ['metodo' => 'YAPE']);
+        return $this->postJson("/api/reservas/{$id}/pagar", ['metodo' => 'DEUNA']);
     }
 
     private function reservaPagada(string $inicio, string $fin): int

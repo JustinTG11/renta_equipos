@@ -52,8 +52,8 @@
                                     </div>
                                 </div>
                             </td>
-                            <td class="numero">S/ {{ number_format((float) $e->tarifa_diaria, 2) }}</td>
-                            <td class="numero">S/ {{ number_format((float) $e->monto_deposito, 2) }}</td>
+                            <td class="numero">$ {{ number_format((float) $e->tarifa_diaria, 2) }}</td>
+                            <td class="numero">$ {{ number_format((float) $e->monto_deposito, 2) }}</td>
                             <td class="numero">{{ $e->reserva_items_count }}</td>
                             <td>@include('partials.estado', ['estado' => $e->estado])</td>
                             <td class="acciones">

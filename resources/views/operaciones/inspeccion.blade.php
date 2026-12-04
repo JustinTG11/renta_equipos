@@ -7,7 +7,7 @@
         <x-icono nombre="escudo" />
         <div>Revisa cada equipo. Si tiene un daño, elige la severidad: se cobra un porcentaje de su valor de reposición
         (<strong>leve 10 %</strong>, <strong>moderado 30 %</strong>, <strong>grave 60 %</strong>, <strong>pérdida total 100 %</strong>).
-        La multa por retraso de esta reserva es <strong>S/ {{ number_format((float) $reserva->multa_retraso, 2) }}</strong>.</div>
+        La multa por retraso de esta reserva es <strong>$ {{ number_format((float) $reserva->multa_retraso, 2) }}</strong>.</div>
     </div>
 
     <form method="POST" action="{{ route('operaciones.inspeccion', $reserva) }}">
@@ -17,7 +17,7 @@
                 <input type="hidden" name="inspecciones[{{ $i }}][reserva_item_id]" value="{{ $item->id }}">
                 <div class="persona" style="margin-bottom: 16px">
                     @include('partials.miniatura-equipo', ['equipo' => $item->equipo, 'tam' => 56])
-                    <div><strong>{{ $item->equipo->nombre }}</strong><br><small>Serie {{ $item->equipo->numero_serie }} · valor de reposición S/ {{ number_format((float) $item->equipo->valor_reposicion, 2) }}</small></div>
+                    <div><strong>{{ $item->equipo->nombre }}</strong><br><small>Serie {{ $item->equipo->numero_serie }} · valor de reposición $ {{ number_format((float) $item->equipo->valor_reposicion, 2) }}</small></div>
                 </div>
                 <div class="fila-campos">
                     <div class="campo">
@@ -26,7 +26,7 @@
                             <option value="">Sin daños</option>
                             @foreach ($severidades as $s)
                                 <option value="{{ $s->value }}" @selected(old("inspecciones.$i.severidad") === $s->value)>
-                                    Daño {{ strtolower(str_replace('_', ' ', $s->value)) }} (S/ {{ number_format((float) $item->equipo->valor_reposicion * $s->porcentaje(), 2) }})
+                                    Daño {{ strtolower(str_replace('_', ' ', $s->value)) }} ($ {{ number_format((float) $item->equipo->valor_reposicion * $s->porcentaje(), 2) }})
                                 </option>
                             @endforeach
                         </select>

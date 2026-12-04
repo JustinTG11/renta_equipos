@@ -8,7 +8,7 @@
     @php($deuda = (float) auth()->user()->deuda)
     @if ($deuda > 0)
         <div class="tarjeta">
-            <h2 class="texto-rojo con-icono"><x-icono nombre="alerta" /> Tienes una deuda de S/ {{ number_format($deuda, 2) }}</h2>
+            <h2 class="texto-rojo con-icono"><x-icono nombre="alerta" /> Tienes una deuda de $ {{ number_format($deuda, 2) }}</h2>
             <p class="suave">Mientras tengas deuda no puedes hacer reservas nuevas. Se generó porque las multas o los daños superaron tu depósito.</p>
             <form method="POST" action="{{ route('deuda.pagar') }}" class="filtros">
                 @csrf

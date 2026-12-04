@@ -3,6 +3,7 @@
 use App\Http\Controllers\Web\AdminController;
 use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\CatalogoController;
+use App\Http\Controllers\Web\ComprobanteController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\EquipoController;
 use App\Http\Controllers\Web\InicioController;
@@ -18,6 +19,7 @@ use Illuminate\Support\Facades\Route;
 // ---------- Públicas ----------
 Route::get('/', InicioController::class)->name('inicio');
 Route::get('equipos/{equipo}', [EquipoController::class, 'show'])->whereNumber('equipo')->name('equipos.show');
+Route::get('verificar/{comprobante:token}', [ComprobanteController::class, 'verificar'])->whereUuid('comprobante')->middleware('throttle:30,1')->name('comprobantes.verificar');
 
 // ---------- Invitados ----------
 Route::middleware('guest')->group(function () {
@@ -46,6 +48,8 @@ Route::middleware('auth')->group(function () {
     Route::get('reservas/{reserva}', [ReservaController::class, 'show'])->name('reservas.show');
     Route::get('reservas/{reserva}/comprobante', [ReservaController::class, 'comprobante'])->name('reservas.comprobante');
     Route::post('reservas/{reserva}/cancelar', [ReservaController::class, 'cancelar'])->name('reservas.cancelar');
+    Route::get('comprobantes/{comprobante}/pdf', [ComprobanteController::class, 'pdf'])->name('comprobantes.pdf');
+    Route::post('comprobantes/{comprobante}/enviar', [ComprobanteController::class, 'enviar'])->middleware('throttle:3,1')->name('comprobantes.enviar');
 
     // Empleado y administrador
     Route::middleware('rol:empleado,admin')->group(function () {

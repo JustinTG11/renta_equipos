@@ -16,7 +16,7 @@ class ReservaResource extends JsonResource
             'cliente' => $this->whenLoaded('cliente', fn () => [
                 'id' => $this->cliente->id,
                 'nombre' => $this->cliente->name,
-                'dni' => $this->cliente->dni,
+                'cedula' => $this->cliente->cedula,
             ]),
             'fecha_inicio' => $this->fecha_inicio->toDateString(),
             'fecha_fin' => $this->fecha_fin->toDateString(),
@@ -67,6 +67,17 @@ class ReservaResource extends JsonResource
                 'metodo' => $p->metodo?->value,
                 'referencia' => $p->referencia,
                 'fecha' => $p->created_at->toIso8601String(),
+            ])),
+            'comprobantes' => $this->whenLoaded('comprobantes', fn () => $this->comprobantes->map(fn ($c) => [
+                'tipo' => $c->tipo->value,
+                'codigo' => $c->codigo(),
+                'clave_acceso' => $c->clave_acceso,
+                'subtotal' => $c->subtotal,
+                'iva' => $c->iva,
+                'total' => $c->total,
+                'correo' => $c->correo_estado->value,
+                'verificar_url' => route('comprobantes.verificar', $c->token),
+                'fecha' => $c->emitido_en->toIso8601String(),
             ])),
             'historial' => $this->whenLoaded('historial', fn () => $this->historial->map(fn ($h) => [
                 'de' => $h->estado_anterior?->value,

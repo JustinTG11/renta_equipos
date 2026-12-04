@@ -38,10 +38,10 @@
                                             </small>
                                         @endif
                                     </td>
-                                    <td class="numero">S/ {{ number_format((float) $item->tarifa_aplicada, 2) }}</td>
-                                    <td class="numero">S/ {{ number_format((float) $item->subtotal, 2) }}</td>
-                                    <td class="numero">S/ {{ number_format((float) $item->multa, 2) }}</td>
-                                    <td class="numero">S/ {{ number_format((float) $item->costo_danos, 2) }}</td>
+                                    <td class="numero">$ {{ number_format((float) $item->tarifa_aplicada, 2) }}</td>
+                                    <td class="numero">$ {{ number_format((float) $item->subtotal, 2) }}</td>
+                                    <td class="numero">$ {{ number_format((float) $item->multa, 2) }}</td>
+                                    <td class="numero">$ {{ number_format((float) $item->costo_danos, 2) }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -65,7 +65,7 @@
                                         <td>{{ $p->tipo->etiqueta() }}</td>
                                         <td>{{ $p->metodo?->value ?? $p->referencia }}</td>
                                         <td class="numero {{ $p->tipo->value === 'REEMBOLSO' ? 'texto-verde' : '' }}">
-                                            {{ $p->tipo->value === 'REEMBOLSO' ? '+ ' : '' }}S/ {{ number_format((float) $p->monto, 2) }}
+                                            {{ $p->tipo->value === 'REEMBOLSO' ? '+ ' : '' }}$ {{ number_format((float) $p->monto, 2) }}
                                         </td>
                                     </tr>
                                 @endforeach
@@ -95,40 +95,65 @@
                 <h2 class="con-icono"><x-icono nombre="etiqueta" /> Resumen</h2>
                 <dl class="datos">
                     @if (! $esCliente)<dt>Cliente</dt><dd>{{ $reserva->cliente->name }}</dd>@endif
-                    <dt>Recojo</dt><dd>{{ $reserva->fecha_inicio->format('d/m/Y') }}</dd>
+                    <dt>Retiro</dt><dd>{{ $reserva->fecha_inicio->format('d/m/Y') }}</dd>
                     <dt>Devolución</dt><dd>{{ $reserva->fecha_fin->format('d/m/Y') }}</dd>
                     <dt>Días</dt><dd>{{ $reserva->dias }}</dd>
-                    <dt>Subtotal</dt><dd>S/ {{ number_format((float) $reserva->subtotal, 2) }}</dd>
+                    <dt>Subtotal</dt><dd>$ {{ number_format((float) $reserva->subtotal, 2) }}</dd>
                     @if ((float) $reserva->descuento > 0)
-                        <dt>Descuento (15 %)</dt><dd class="texto-verde">− S/ {{ number_format((float) $reserva->descuento, 2) }}</dd>
+                        <dt>Descuento (15 %)</dt><dd class="texto-verde">− $ {{ number_format((float) $reserva->descuento, 2) }}</dd>
                     @endif
-                    <dt>Alquiler</dt><dd>S/ {{ number_format((float) $reserva->total_alquiler, 2) }}</dd>
-                    <dt>Depósito</dt><dd>S/ {{ number_format((float) $reserva->total_deposito, 2) }}</dd>
-                    <dt class="total">Total a pagar</dt><dd class="total">S/ {{ number_format($reserva->totalAPagar(), 2) }}</dd>
+                    <dt>Alquiler</dt><dd>$ {{ number_format((float) $reserva->total_alquiler, 2) }}</dd>
+                    <dt>Depósito</dt><dd>$ {{ number_format((float) $reserva->total_deposito, 2) }}</dd>
+                    <dt class="total">Total a pagar</dt><dd class="total">$ {{ number_format($reserva->totalAPagar(), 2) }}</dd>
                 </dl>
 
                 @if (in_array($estado, ['DEVUELTA', 'CERRADA']))
                     <h2 class="con-icono" style="margin-top: 24px"><x-icono nombre="escudo" /> Liquidación</h2>
                     <dl class="datos">
-                        <dt>Depósito</dt><dd>S/ {{ number_format((float) $reserva->total_deposito, 2) }}</dd>
-                        <dt>Multa ({{ $reserva->dias_atraso }} día/s de atraso)</dt><dd class="texto-rojo">− S/ {{ number_format((float) $reserva->multa_retraso, 2) }}</dd>
-                        <dt>Daños</dt><dd class="texto-rojo">− S/ {{ number_format((float) $reserva->costo_danos, 2) }}</dd>
+                        <dt>Depósito</dt><dd>$ {{ number_format((float) $reserva->total_deposito, 2) }}</dd>
+                        <dt>Multa ({{ $reserva->dias_atraso }} día/s de atraso)</dt><dd class="texto-rojo">− $ {{ number_format((float) $reserva->multa_retraso, 2) }}</dd>
+                        <dt>Daños</dt><dd class="texto-rojo">− $ {{ number_format((float) $reserva->costo_danos, 2) }}</dd>
                         @if ($estado === 'CERRADA')
                             @if ((float) $reserva->monto_deuda > 0)
-                                <dt class="total">Deuda del cliente</dt><dd class="total texto-rojo">S/ {{ number_format((float) $reserva->monto_deuda, 2) }}</dd>
+                                <dt class="total">Deuda del cliente</dt><dd class="total texto-rojo">$ {{ number_format((float) $reserva->monto_deuda, 2) }}</dd>
                             @else
-                                <dt class="total">Reembolso</dt><dd class="total texto-verde">S/ {{ number_format((float) $reserva->monto_reembolso, 2) }}</dd>
+                                <dt class="total">Reembolso</dt><dd class="total texto-verde">$ {{ number_format((float) $reserva->monto_reembolso, 2) }}</dd>
                             @endif
                         @endif
                     </dl>
                 @elseif ($estado === 'CANCELADA')
-                    <div class="aviso info" style="margin-top: 16px"><x-icono nombre="devolver" /> Reembolsado: S/ {{ number_format((float) $reserva->monto_reembolso, 2) }}</div>
+                    <div class="aviso info" style="margin-top: 16px"><x-icono nombre="devolver" /> Reembolsado: $ {{ number_format((float) $reserva->monto_reembolso, 2) }}</div>
                 @endif
 
                 @if ($reserva->tieneComprobante())
-                    <a href="{{ route('reservas.comprobante', $reserva) }}" class="boton secundario ancho" style="margin-top: 20px"><x-icono nombre="etiqueta" tam="18" /> Descargar comprobante (PDF)</a>
+                    <a href="{{ route('reservas.comprobante', $reserva) }}" class="boton secundario ancho" style="margin-top: 20px"><x-icono nombre="etiqueta" tam="18" /> Descargar resumen</a>
                 @endif
             </div>
+
+            {{-- Comprobantes electrónicos simulados --}}
+            @if ($reserva->comprobantes->isNotEmpty())
+                <div class="tarjeta">
+                    <h2 class="con-icono"><x-icono nombre="dinero" /> Facturación electrónica</h2>
+                    <p class="suave" style="margin-top: 0">Simulación académica, sin valor tributario.</p>
+                    @foreach ($reserva->comprobantes as $c)
+                        <div class="comprobante">
+                            <div class="comprobante-fila">
+                                <div><strong>{{ $c->tipo->etiqueta() }}</strong><br><small>{{ $c->codigo() }}</small></div>
+                                <strong class="sin-corte">$ {{ number_format((float) $c->total, 2) }}</strong>
+                            </div>
+                            <span class="etiqueta {{ $c->correo_estado->color() }}">{{ $c->correo_estado->etiqueta() }}</span>
+                            <small>{{ $reserva->cliente->email }}</small>
+                            <div class="botones">
+                                <a href="{{ route('comprobantes.pdf', $c) }}" class="boton chico" aria-label="Descargar {{ $c->codigo() }} en PDF">Descargar PDF</a>
+                                <form method="POST" action="{{ route('comprobantes.enviar', $c) }}">
+                                    @csrf
+                                    <button type="submit" class="boton chico secundario" aria-label="Enviar {{ $c->codigo() }} por correo">Enviar al correo</button>
+                                </form>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
 
             {{-- Acciones --}}
             <div class="tarjeta">
@@ -142,15 +167,31 @@
                             <label for="metodo">Método de pago</label>
                             <select id="metodo" name="metodo">
                                 @foreach ($metodos as $m)
-                                    <option value="{{ $m->value }}">{{ ucfirst(strtolower($m->value)) }}</option>
+                                    <option value="{{ $m->value }}" @selected(old('metodo') === $m->value)>{{ ucfirst(strtolower($m->value)) }}</option>
                                 @endforeach
                             </select>
                         </div>
                         <div class="campo">
                             <label for="referencia">N.º de operación (opcional)</label>
-                            <input type="text" id="referencia" name="referencia" maxlength="60">
+                            <input type="text" id="referencia" name="referencia" maxlength="60" value="{{ old('referencia') }}">
                         </div>
-                        <button type="submit" class="boton exito ancho"><x-icono nombre="tarjeta" tam="18" /> Pagar S/ {{ number_format($reserva->totalAPagar(), 2) }}</button>
+                        <fieldset class="tipo-comprobante">
+                            <legend>Factura con</legend>
+                            @foreach (['CEDULA' => ['Cédula', 'A tu nombre'], 'RUC' => ['RUC', 'De una empresa']] as $valor => [$texto, $ayuda])
+                                <label><input type="radio" name="factura_con" value="{{ $valor }}" @checked(old('factura_con', 'CEDULA') === $valor)> <span><strong>{{ $texto }}</strong><small>{{ $ayuda }}</small></span></label>
+                            @endforeach
+                        </fieldset>
+                        <div class="datos-factura">
+                            <div class="campo">
+                                <label for="ruc">RUC</label>
+                                <input type="text" id="ruc" name="ruc" inputmode="numeric" maxlength="13" value="{{ old('ruc') }}" placeholder="13 números">
+                            </div>
+                            <div class="campo">
+                                <label for="razon_social">Razón social</label>
+                                <input type="text" id="razon_social" name="razon_social" maxlength="150" value="{{ old('razon_social') }}">
+                            </div>
+                        </div>
+                        <button type="submit" class="boton exito ancho"><x-icono nombre="tarjeta" tam="18" /> Pagar $ {{ number_format($reserva->totalAPagar(), 2) }}</button>
                     </form>
                 @endif
 

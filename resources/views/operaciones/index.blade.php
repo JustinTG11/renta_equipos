@@ -24,7 +24,7 @@
                         @foreach ($reservas as $r)
                             <tr>
                                 <td class="codigo"><a href="{{ route('reservas.show', $r) }}" class="codigo-pill">{{ $r->codigo }}</a></td>
-                                <td><span class="persona"><x-avatar :usuario="$r->cliente" chico /><span>{{ $r->cliente->name }}<br><small>DNI {{ $r->cliente->dni }}</small></span></span></td>
+                                <td><span class="persona"><x-avatar :usuario="$r->cliente" chico /><span>{{ $r->cliente->name }}<br><small>Cédula {{ $r->cliente->cedula }}</small></span></span></td>
                                 <td class="equipos-celda">{{ $r->items->map(fn ($i) => $i->equipo->nombre)->join(', ') }}</td>
                                 <td class="sin-corte">{{ $r->fecha_inicio->format('d/m') }} → {{ $r->fecha_fin->format('d/m/Y') }}</td>
                                 <td>@include('partials.estado', ['estado' => $r->estado])</td>

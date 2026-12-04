@@ -18,21 +18,21 @@
         <div class="tarjeta estadistica">
             <span class="chip-icono verde"><x-icono nombre="dinero" tam="24" /></span>
             <div>
-                <div class="valor">S/ {{ number_format($ingresos['resumen']['ingresos_del_negocio'], 2) }}</div>
+                <div class="valor">$ {{ number_format($ingresos['resumen']['ingresos_del_negocio'], 2) }}</div>
                 <div class="texto">Ingresos del negocio<br><small>alquileres + multas + daños − cancelaciones</small></div>
             </div>
         </div>
         <div class="tarjeta estadistica">
             <span class="chip-icono azul"><x-icono nombre="tarjeta" tam="24" /></span>
             <div>
-                <div class="valor">S/ {{ number_format($ingresos['resumen']['entradas_de_caja'], 2) }}</div>
+                <div class="valor">$ {{ number_format($ingresos['resumen']['entradas_de_caja'], 2) }}</div>
                 <div class="texto">Entradas de caja<br><small>incluye depósitos</small></div>
             </div>
         </div>
         <div class="tarjeta estadistica">
             <span class="chip-icono rojo"><x-icono nombre="devolver" tam="24" /></span>
             <div>
-                <div class="valor">S/ {{ number_format($ingresos['resumen']['salidas_de_caja'], 2) }}</div>
+                <div class="valor">$ {{ number_format($ingresos['resumen']['salidas_de_caja'], 2) }}</div>
                 <div class="texto">Salidas de caja<br><small>reembolsos</small></div>
             </div>
         </div>
@@ -52,7 +52,7 @@
                             <span class="nombre">{{ $fila->nombre }}</span>
                             <span class="cifra">{{ $fila->veces_alquilado }} {{ $fila->veces_alquilado == 1 ? 'alquiler' : 'alquileres' }}</span>
                             <span class="barra"><span style="width: {{ round($fila->veces_alquilado / $maximo * 100, 1) }}%"></span></span>
-                            <span class="detalle">S/ {{ number_format((float) $fila->ingresos, 2) }} · {{ $fila->dias_alquilado }} día(s) · Serie {{ $fila->numero_serie }}</span>
+                            <span class="detalle">$ {{ number_format((float) $fila->ingresos, 2) }} · {{ $fila->dias_alquilado }} día(s) · Serie {{ $fila->numero_serie }}</span>
                         </li>
                     @endforeach
                 </ol>
@@ -71,7 +71,7 @@
                             <tr>
                                 <td>{{ \App\Enums\TipoPago::from($tipo)->etiqueta() }}</td>
                                 <td class="numero">{{ $fila['cantidad'] }}</td>
-                                <td class="numero">S/ {{ number_format($fila['total'], 2) }}</td>
+                                <td class="numero">$ {{ number_format($fila['total'], 2) }}</td>
                             </tr>
                         @endforeach
                     </tbody>

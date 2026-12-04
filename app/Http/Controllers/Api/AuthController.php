@@ -69,7 +69,7 @@ class AuthController extends Controller
 
         return response()->json([
             'message' => (float) $usuario->deuda > 0
-                ? "Pago registrado. Deuda restante: S/ {$usuario->deuda}"
+                ? "Pago registrado. Deuda restante: $ {$usuario->deuda}"
                 : 'Deuda saldada. Ya puedes volver a reservar.',
             'usuario' => new UsuarioResource($usuario),
         ]);

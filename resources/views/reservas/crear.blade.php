@@ -18,7 +18,7 @@
                         @include('partials.miniatura-equipo', ['equipo' => $e, 'tam' => 52])
                         <span>
                             <strong>{{ $e->nombre }}</strong><br>
-                            <small>{{ $e->categoria->nombre }} · S/ {{ number_format((float) $e->tarifa_diaria, 2) }}/día · depósito S/ {{ number_format((float) $e->monto_deposito, 2) }}</small>
+                            <small>{{ $e->categoria->nombre }} · $ {{ number_format((float) $e->tarifa_diaria, 2) }}/día · depósito $ {{ number_format((float) $e->monto_deposito, 2) }}</small>
                         </span>
                     </label>
                 @endforeach
@@ -28,7 +28,7 @@
         <div class="tarjeta">
             <h2 class="con-icono"><span class="paso">2</span> Elige las fechas</h2>
             <div class="campo">
-                <label for="fecha_inicio">Recojo</label>
+                <label for="fecha_inicio">Retiro</label>
                 <input type="date" id="fecha_inicio" name="fecha_inicio" value="{{ old('fecha_inicio', $desde) }}" min="{{ today()->toDateString() }}" required>
             </div>
             <div class="campo">
@@ -73,7 +73,7 @@
 
             // Se calcula en céntimos para no perder decimales.
             const centimos = (texto) => Math.round(Number(texto) * 100);
-            const soles = (c) => 'S/ ' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const dolares = (c) => '$ ' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             const poner = (nombre, valor) => { montos.querySelector('[data-monto="' + nombre + '"]').textContent = valor; };
 
             function actualizar() {
@@ -87,7 +87,7 @@
                 let aviso = '';
                 if (!elegidos.length) aviso = 'Elige al menos un equipo para ver el total.';
                 else if (!inicio.value || !fin.value) aviso = 'Elige las fechas para ver el total.';
-                else if (dias < 1) aviso = 'La devolución debe ser después del recojo.';
+                else if (dias < 1) aviso = 'La devolución debe ser después del retiro.';
                 else if (dias > Number(maxDias)) aviso = 'El alquiler puede durar como máximo ' + maxDias + ' días.';
 
                 mensaje.textContent = aviso;
@@ -102,10 +102,10 @@
 
                 poner('equipos', elegidos.length);
                 poner('dias', dias);
-                poner('subtotal', soles(subtotal));
-                poner('descuento', '− ' + soles(descuento));
-                poner('deposito', soles(deposito));
-                poner('total', soles(subtotal - descuento + deposito));
+                poner('subtotal', dolares(subtotal));
+                poner('descuento', '− ' + dolares(descuento));
+                poner('deposito', dolares(deposito));
+                poner('total', dolares(subtotal - descuento + deposito));
                 montos.querySelectorAll('[data-descuento]').forEach((e) => { e.hidden = !descuento; });
             }
 

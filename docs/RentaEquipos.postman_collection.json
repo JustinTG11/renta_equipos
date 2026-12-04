@@ -61,7 +61,7 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"name\": \"Carlos Ramos\",\n  \"dni\": \"71234567\",\n  \"telefono\": \"999888777\",\n  \"email\": \"carlos@correo.com\",\n  \"password\": \"secreto123\",\n  \"password_confirmation\": \"secreto123\"\n}",
+       "raw": "{\n  \"name\": \"Carlos Ramos\",\n  \"cedula\": \"9900000010\",\n  \"telefono\": \"0999888777\",\n  \"email\": \"carlos@correo.com\",\n  \"password\": \"secreto123\",\n  \"password_confirmation\": \"secreto123\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -554,7 +554,7 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"metodo\": \"YAPE\",\n  \"referencia\": \"OP-123456\"\n}",
+       "raw": "{\n  \"metodo\": \"DEUNA\",\n  \"referencia\": \"OP-123456\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -1095,7 +1095,7 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"name\": \"Rosa Almacén\",\n  \"dni\": \"10000003\",\n  \"email\": \"rosa@renta.test\",\n  \"password\": \"password\",\n  \"rol\": \"empleado\"\n}",
+       "raw": "{\n  \"name\": \"Rosa Almacén\",\n  \"cedula\": \"9900000011\",\n  \"email\": \"rosa@renta.test\",\n  \"password\": \"password\",\n  \"rol\": \"empleado\"\n}",
        "options": {
         "raw": {
          "language": "json"

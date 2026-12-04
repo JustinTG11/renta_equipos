@@ -50,6 +50,11 @@ class Reserva extends Model
         return $this->hasMany(Pago::class);
     }
 
+    public function comprobantes(): HasMany
+    {
+        return $this->hasMany(Comprobante::class)->orderBy('id');
+    }
+
     public function historial(): HasMany
     {
         return $this->hasMany(HistorialEstado::class)->orderBy('id');

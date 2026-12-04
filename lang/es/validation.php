@@ -42,6 +42,7 @@ return [
 
     'attributes' => [
         'name' => 'nombre',
+        'cedula' => 'cédula',
         'password' => 'contraseña',
         'email' => 'correo',
         'equipos' => 'equipos',

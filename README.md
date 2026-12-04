@@ -46,7 +46,7 @@ docker compose exec app php artisan migrate:fresh --seed
 docker compose down
 ```
 
-El primero ejecuta las 51 pruebas, que usan una base de datos aparte, así que los datos de la demo no se tocan. El segundo muestra los logs de la API. El tercero reinicia la base de datos con los datos de prueba. El último apaga todo (con `docker compose down -v` también se borra la base de datos).
+El primero ejecuta las 62 pruebas, que usan una base de datos aparte, así que los datos de la demo no se tocan. El segundo muestra los logs de la API. El tercero reinicia la base de datos con los datos de prueba. El último apaga todo (con `docker compose down -v` también se borra la base de datos).
 
 > Si el puerto 8000 o el 5434 ya está ocupado en tu PC, cámbialo en `docker-compose.yml` (por ejemplo `"8080:8000"`).
 
@@ -69,7 +69,7 @@ Al levantar el proyecto se crean **7 reservas** en todos los estados del flujo, 
 
 | Estado | Para mostrar… |
 |---|---|
-| Cerrada (con multa y daño leve) | El "ejemplo de Juan": depósito S/ 500 − multa S/ 240 − daño S/ 200 = **reembolso S/ 60** |
+| Cerrada (con multa y daño leve) | El "ejemplo de Juan": depósito $ 500 − multa $ 240 − daño $ 200 = **reembolso $ 60** |
 | Cerrada (a tiempo) | Una liquidación sin descuentos |
 | Retrasada | Una reserva marcada automáticamente por el scheduler |
 | En curso | Equipos que el cliente tiene ahora |
@@ -151,7 +151,7 @@ CREATE DATABASE renta_equipos_test;
 php artisan test
 ```
 
-Son 51 pruebas. Las 25 de la API (`tests/Feature/FlujoAlquilerTest.php`) cubren: cálculo de precio y descuento, doble reserva, reservas consecutivas, expiración, cancelación con y sin penalidad, el flujo completo con multa y daños, deuda y bloqueo, máquina de estados, equipos sin devolver o en mantenimiento, ingresos con cancelaciones, ranking de equipos, permisos por rol y registro de equipos. Las 22 de las pantallas (`tests/Feature/PantallasWebTest.php`) cubren: login, usuario bloqueado, cierre de sesión al bloquear, menús por rol, permisos, el flujo completo con formularios, la edición de equipos, el total en vivo, el comprobante en PDF, la página de inicio, el calendario de cada equipo, los ingresos por mes y el seeder de demostración. Las 4 de fotos (`tests/Feature/ImagenEquipoTest.php`) cubren: subir, reemplazar y quitar por la API, solo imágenes y solo el admin, subida desde la web y la carga en bloque.
+Son 62 pruebas. Las 25 de la API (`tests/Feature/FlujoAlquilerTest.php`) cubren: cálculo de precio y descuento, doble reserva, reservas consecutivas, expiración, cancelación con y sin penalidad, el flujo completo con multa y daños, deuda y bloqueo, máquina de estados, equipos sin devolver o en mantenimiento, ingresos con cancelaciones, ranking de equipos, permisos por rol y registro de equipos. Las 24 de las pantallas (`tests/Feature/PantallasWebTest.php`) cubren: login, usuario bloqueado, cierre de sesión al bloquear, menús por rol, permisos, el flujo completo con formularios, la edición de equipos, el total en vivo, el comprobante en PDF, la página de inicio, el calendario de cada equipo, los ingresos por mes y el seeder de demostración. Las 9 de comprobantes (`tests/Feature/ComprobanteTest.php`) cubren: factura con cédula y con RUC, nota de crédito, IVA, numeración, clave de acceso, correo enviado, fallido y simulado, permisos y verificación con QR. Las 4 de fotos (`tests/Feature/ImagenEquipoTest.php`) cubren: subir, reemplazar y quitar por la API, solo imágenes y solo el admin, subida desde la web y la carga en bloque.
 
 ---
 
@@ -273,9 +273,9 @@ POST /api/reservas
 **Pagar**
 ```http
 POST /api/reservas/1/pagar
-{ "metodo": "YAPE", "referencia": "OP-123456" }
+{ "metodo": "DEUNA", "referencia": "OP-123456" }
 ```
-Métodos válidos: `TARJETA`, `YAPE`, `PLIN`, `EFECTIVO`, `TRANSFERENCIA`.
+Métodos válidos: `TARJETA`, `DEUNA`, `PAYPHONE`, `EFECTIVO`, `TRANSFERENCIA`.
 
 **Inspección (empleado)**
 ```http
@@ -310,3 +310,22 @@ git commit -m "Backend de alquiler de equipos con Laravel y PostgreSQL"
 git remote add origin https://github.com/<tu-usuario>/renta-equipos.git
 git push -u origin main
 ```
+
+## 9. Comprobantes y correo
+
+Al pagar se emite una factura **simulada** con el formato de Ecuador (sin valor tributario, no se firma ni se envía al SRI) y al cancelar, una nota de crédito. Cada una tiene su PDF (RIDE) con IVA 15 %, clave de acceso de 49 dígitos con código de barras y un código QR que abre una página pública de verificación.
+
+Por defecto (`MAIL_MAILER=log`) el correo es simulado: solo queda en los logs. Para enviar correos reales:
+
+1. Crea una cuenta en [Brevo](https://www.brevo.com) y verifica el correo que será el remitente.
+2. Genera una clave de API en Brevo (no la clave SMTP).
+3. Configura estas variables. En Railway van en los servicios de la aplicación y de tareas programadas:
+
+| Variable | Valor |
+|---|---|
+| `MAIL_MAILER` | `brevo` |
+| `BREVO_API_KEY` | La clave de API (no la subas al repositorio) |
+| `MAIL_FROM_ADDRESS` | El correo verificado en Brevo |
+| `MAIL_FROM_NAME` | `RentaEquipos` |
+
+Se usa la API de Brevo y no SMTP porque Railway bloquea SMTP en los planes básicos. A los usuarios de prueba (`@renta.test`) nunca se les envía correo porque esas direcciones no existen.

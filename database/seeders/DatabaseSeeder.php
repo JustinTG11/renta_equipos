@@ -22,10 +22,11 @@ class DatabaseSeeder extends Seeder
             return;
         }
 
-        User::create(['name' => 'Ana Administradora', 'dni' => '10000001', 'email' => 'admin@renta.test', 'password' => 'password', 'rol' => RolUsuario::ADMIN]);
-        User::create(['name' => 'Pedro Almacén', 'dni' => '10000002', 'email' => 'empleado@renta.test', 'password' => 'password', 'rol' => RolUsuario::EMPLEADO]);
-        User::create(['name' => 'Juan Pérez', 'dni' => '70000001', 'telefono' => '987654321', 'email' => 'juan@renta.test', 'password' => 'password', 'rol' => RolUsuario::CLIENTE]);
-        User::create(['name' => 'María López', 'dni' => '70000002', 'telefono' => '912345678', 'email' => 'maria@renta.test', 'password' => 'password', 'rol' => RolUsuario::CLIENTE]);
+        // Cédulas ficticias: en Ecuador no existe la provincia 99
+        User::create(['name' => 'Ana Administradora', 'cedula' => '9900000001', 'email' => 'admin@renta.test', 'password' => 'password', 'rol' => RolUsuario::ADMIN]);
+        User::create(['name' => 'Pedro Almacén', 'cedula' => '9900000002', 'email' => 'empleado@renta.test', 'password' => 'password', 'rol' => RolUsuario::EMPLEADO]);
+        User::create(['name' => 'Juan Pérez', 'cedula' => '9900000003', 'telefono' => '0987654321', 'email' => 'juan@renta.test', 'password' => 'password', 'rol' => RolUsuario::CLIENTE]);
+        User::create(['name' => 'María López', 'cedula' => '9900000004', 'telefono' => '0912345678', 'email' => 'maria@renta.test', 'password' => 'password', 'rol' => RolUsuario::CLIENTE]);
 
         $catalogo = [
             'Cámaras' => [

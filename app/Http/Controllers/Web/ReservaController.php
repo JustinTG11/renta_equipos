@@ -11,6 +11,7 @@ use App\Http\Requests\PagarDeudaRequest;
 use App\Http\Requests\PagarRequest;
 use App\Models\Equipo;
 use App\Models\Reserva;
+use App\Services\ComprobanteService;
 use App\Services\ReservaService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
@@ -22,7 +23,7 @@ use Illuminate\View\View;
 /** Pantallas del cliente: crear, pagar y cancelar reservas. */
 class ReservaController extends Controller
 {
-    public function __construct(private readonly ReservaService $servicio) {}
+    public function __construct(private readonly ReservaService $servicio, private readonly ComprobanteService $comprobantes) {}
 
     public function index(Request $request): View
     {
@@ -54,7 +55,7 @@ class ReservaController extends Controller
         Gate::authorize('view', $reserva);
 
         return view('reservas.show', [
-            'reserva' => $reserva->load(['cliente', 'items.equipo.categoria', 'items.inspeccion.danos', 'pagos', 'historial.usuario']),
+            'reserva' => $reserva->load(['cliente', 'items.equipo.categoria', 'items.inspeccion.danos', 'pagos', 'comprobantes.referencia', 'historial.usuario']),
             'metodos' => MetodoPago::cases(),
         ]);
     }
@@ -77,9 +78,10 @@ class ReservaController extends Controller
     public function pagar(PagarRequest $request, Reserva $reserva): RedirectResponse
     {
         Gate::authorize('pagar', $reserva);
-        $this->servicio->pagar($reserva, $request->user(), MetodoPago::from($request->metodo), $request->referencia);
+        $reserva = $this->servicio->pagar($reserva, $request->user(), MetodoPago::from($request->metodo), $request->referencia, $request->empresa());
 
-        return redirect()->route('reservas.show', $reserva)->with('ok', 'Pago registrado. Tu reserva está confirmada.');
+        return redirect()->route('reservas.show', $reserva)
+            ->with('ok', 'Pago registrado. Tu reserva está confirmada. '.$this->comprobantes->mensaje($reserva->comprobantes()->first()));
     }
 
     public function cancelar(CancelarRequest $request, Reserva $reserva): RedirectResponse
@@ -88,7 +90,7 @@ class ReservaController extends Controller
         $reserva = $this->servicio->cancelar($reserva, $request->user(), $request->motivo);
 
         return redirect()->route('reservas.show', $reserva)
-            ->with('ok', 'Reserva cancelada. Reembolso: S/ '.number_format((float) $reserva->monto_reembolso, 2));
+            ->with('ok', 'Reserva cancelada. Reembolso: $ '.number_format((float) $reserva->monto_reembolso, 2));
     }
 
     public function pagarDeuda(PagarDeudaRequest $request): RedirectResponse
@@ -96,7 +98,7 @@ class ReservaController extends Controller
         $usuario = $this->servicio->pagarDeuda($request->user(), (float) $request->monto, MetodoPago::from($request->metodo), $request->referencia);
 
         return back()->with('ok', (float) $usuario->deuda > 0
-            ? 'Pago registrado. Deuda restante: S/ '.number_format((float) $usuario->deuda, 2)
+            ? 'Pago registrado. Deuda restante: $ '.number_format((float) $usuario->deuda, 2)
             : 'Deuda saldada. Ya puedes volver a reservar.');
     }
 }

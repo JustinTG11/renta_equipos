@@ -1,10 +1,10 @@
 @extends(auth()->check() ? 'layouts.app' : 'layouts.publico')
 @section('titulo', $equipo->nombre)
 @section('subtitulo', $equipo->categoria->nombre.' · '.$equipo->marca.' '.$equipo->modelo)
-@section('descripcion', 'Alquila '.$equipo->nombre.' por S/ '.number_format((float) $equipo->tarifa_diaria, 2).' al día. Mira sus días libres y reserva en línea.')
+@section('descripcion', 'Alquila '.$equipo->nombre.' por $ '.number_format((float) $equipo->tarifa_diaria, 2).' al día. Mira sus días libres y reserva en línea.')
 
 @php
-    $soles = fn ($monto) => 'S/ '.number_format((float) $monto, 2);
+    $dolares = fn ($monto) => '$ '.number_format((float) $monto, 2);
     $estilo = $equipo->categoria->estilo();
     $operativo = $equipo->estado === \App\Enums\EstadoEquipo::DISPONIBLE;
     $puedeReservar = $operativo && ! auth()->user()?->esPersonal();
@@ -29,7 +29,7 @@
                     <p class="suave">{{ $equipo->categoria->nombre }} · {{ $equipo->marca }} {{ $equipo->modelo }}</p>
                 @endguest
                 <div class="equipo-fila">
-                    <div class="ficha-precio">{{ $soles($equipo->tarifa_diaria) }} <small>por día</small></div>
+                    <div class="ficha-precio">{{ $dolares($equipo->tarifa_diaria) }} <small>por día</small></div>
                     @if (! $operativo)
                         @include('partials.estado', ['estado' => $equipo->estado])
                     @else
@@ -38,7 +38,7 @@
                 </div>
                 @if ($equipo->descripcion)<p>{{ $equipo->descripcion }}</p>@endif
                 <dl class="datos">
-                    <dt>Depósito (se devuelve)</dt><dd>{{ $soles($equipo->monto_deposito) }}</dd>
+                    <dt>Depósito (se devuelve)</dt><dd>{{ $dolares($equipo->monto_deposito) }}</dd>
                     <dt>Descuento desde {{ config('alquiler.dias_para_descuento') }} días</dt><dd>{{ (int) round(config('alquiler.porcentaje_descuento') * 100) }} %</dd>
                     <dt>N.º de serie</dt><dd>{{ $equipo->numero_serie }}</dd>
                 </dl>
@@ -47,7 +47,7 @@
                     <form method="GET" action="{{ route('reservas.create') }}" class="ficha-reserva">
                         <input type="hidden" name="equipos[]" value="{{ $equipo->id }}">
                         <div class="campo">
-                            <label for="desde">Recojo</label>
+                            <label for="desde">Retiro</label>
                             <input type="date" id="desde" name="desde" min="{{ today()->toDateString() }}" value="{{ $sugerida->toDateString() }}" required>
                         </div>
                         <div class="campo">

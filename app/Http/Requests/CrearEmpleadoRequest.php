@@ -13,7 +13,7 @@ class CrearEmpleadoRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:120'],
-            'dni' => ['required', 'digits:8', 'unique:users,dni'],
+            'cedula' => ['required', 'digits:10', 'unique:users,cedula'],
             'telefono' => ['nullable', 'string', 'max:15'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', Password::min(8)],
