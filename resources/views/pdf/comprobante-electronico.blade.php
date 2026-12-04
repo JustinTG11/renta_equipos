@@ -8,7 +8,7 @@
 <html lang="es">
 <head>
     <meta charset="utf-8">
-    <title>{{ $c->tipo->etiqueta() }} {{ $c->codigo() }} (simulación)</title>
+    <title>{{ $c->tipo->etiqueta() }} {{ $c->codigo() }}</title>
     {{-- Formato RIDE del SRI. dompdf no soporta flex ni grid: se maqueta con tablas --}}
     <style>
         @page { margin: 36px 42px 70px; }
@@ -17,8 +17,6 @@
         td { vertical-align: top; }
         .suave { color: #64618a; }
         .numero { text-align: right; white-space: nowrap; }
-        .marca-agua { position: fixed; top: 360px; left: -20px; right: -20px; text-align: center; font-size: 76px; font-weight: bold; color: #be123c; opacity: .09; transform: rotate(-32deg); }
-        .simulado { margin: -36px -42px 20px; padding: 8px 42px 9px; background: #be123c; color: #fff; text-align: center; font-weight: bold; }
         .caja { padding: 14px 16px; border: 1px solid #b9b2e6; border-radius: 8px; }
         .marca { font-size: 25px; font-weight: bold; color: #5b35e0; line-height: 1.2; }
         .emisor { margin-top: 18px; }
@@ -51,10 +49,8 @@
     </style>
 </head>
 <body>
-    <div class="marca-agua">SIMULACIÓN</div>
-    <div class="pie">Comprobante simulado con fines académicos. No se firmó ni se envió al SRI y no tiene valor tributario.<br>{{ $c->tipo->etiqueta() }} {{ $c->codigo() }} · Reserva {{ $reserva->codigo }}</div>
+    <div class="pie">Emitido en ambiente de pruebas, sin validez tributaria.<br>{{ $c->tipo->etiqueta() }} {{ $c->codigo() }} · Reserva {{ $reserva->codigo }}</div>
 
-    <div class="simulado">SIMULACIÓN ACADÉMICA · SIN VALOR TRIBUTARIO</div>
 
     <table>
         <tr>
@@ -71,10 +67,10 @@
             </td>
             <td>
                 <div class="caja">
-                    <strong>RUC:</strong> {{ $emisor['ruc'] }} <span class="suave">(ficticio)</span>
+                    <strong>RUC:</strong> {{ $emisor['ruc'] }}
                     <div class="tipo">{{ mb_strtoupper($c->tipo->etiqueta()) }}</div>
                     <strong>No. {{ $c->codigo() }}</strong>
-                    <div class="dato"><span class="suave">Número de autorización (simulado):</span><br><span class="clave">{{ $c->clave_acceso }}</span></div>
+                    <div class="dato"><span class="suave">Número de autorización:</span><br><span class="clave">{{ $c->clave_acceso }}</span></div>
                     <div class="dato"><span class="suave">Fecha y hora de autorización:</span> {{ $c->emitido_en->format('d/m/Y H:i:s') }}</div>
                     <div class="dato"><span class="suave">Ambiente:</span> PRUEBAS &nbsp;&nbsp; <span class="suave">Emisión:</span> NORMAL</div>
                     <div class="dato"><span class="suave">Clave de acceso:</span></div>

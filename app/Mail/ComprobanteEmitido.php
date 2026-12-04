@@ -15,7 +15,7 @@ class ComprobanteEmitido extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: "Tu {$this->nombre()} {$this->comprobante->codigo()} (simulación) - RentaEquipos");
+        return new Envelope(subject: "Tu {$this->nombre()} {$this->comprobante->codigo()} - RentaEquipos");
     }
 
     public function content(): Content

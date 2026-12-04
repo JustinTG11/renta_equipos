@@ -44,7 +44,7 @@ class ComprobanteTest extends TestCase
 
         Mail::assertSent(ComprobanteEmitido::class, function (ComprobanteEmitido $correo) {
             $correo->assertSeeInHtml('001-001-000000001');
-            $correo->assertSeeInHtml('no tienen valor tributario');
+            $correo->assertSeeInHtml('sin validez tributaria');
 
             return $correo->hasTo('cliente@correo.com') && count($correo->attachments()) === 1;
         });
@@ -134,7 +134,7 @@ class ComprobanteTest extends TestCase
         $c = Comprobante::sole();
 
         $this->get("/verificar/{$c->token}")->assertOk()->assertSee('coincide con nuestro registro')->assertSee('$ 240.00')
-            ->assertSee('simulación académica')->assertDontSee('Rosa Quispe')->assertDontSee('9912345678');
+            ->assertSee('sin validez tributaria')->assertDontSee('Rosa Quispe')->assertDontSee('9912345678');
 
         DB::table('comprobantes')->update(['total' => 10]);
         $this->get("/verificar/{$c->token}")->assertOk()->assertSee('fueron alterados');

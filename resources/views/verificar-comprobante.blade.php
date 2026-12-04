@@ -18,7 +18,7 @@
                 <dt class="total">Total</dt><dd class="total">$ {{ number_format((float) $c->total, 2) }}</dd>
             </dl>
             <p class="clave-acceso"><small>Clave de acceso</small>{{ $c->clave_acceso }}</p>
-            <div class="aviso info"><x-icono nombre="alerta" /> <div>Es una <strong>simulación académica</strong>. No tiene valor tributario y no se envió al SRI.</div></div>
+            <div class="aviso info"><x-icono nombre="alerta" /> <div>Emitido en <strong>ambiente de pruebas</strong>, sin validez tributaria.</div></div>
         </div>
     </div>
 @endsection

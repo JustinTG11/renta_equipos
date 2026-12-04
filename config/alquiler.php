@@ -29,7 +29,7 @@ return [
     'emisor' => [
         'nombre' => 'RentaEquipos',
         'ruc' => '9900000000001',
-        'direccion' => 'Empresa ficticia de un proyecto académico',
+        'direccion' => 'Av. Principal s/n, Ecuador',
         'serie' => '001-001', // establecimiento y punto de emisión
     ],
 ];

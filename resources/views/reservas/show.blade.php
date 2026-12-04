@@ -134,7 +134,7 @@
             @if ($reserva->comprobantes->isNotEmpty())
                 <div class="tarjeta">
                     <h2 class="con-icono"><x-icono nombre="dinero" /> Facturación electrónica</h2>
-                    <p class="suave" style="margin-top: 0">Simulación académica, sin valor tributario.</p>
+                    <p class="suave" style="margin-top: 0">Ambiente de pruebas, sin validez tributaria.</p>
                     @foreach ($reserva->comprobantes as $c)
                         <div class="comprobante">
                             <div class="comprobante-fila">
