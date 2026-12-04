@@ -55,6 +55,8 @@ Route::middleware('auth')->group(function () {
     Route::middleware('rol:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('equipos', [AdminController::class, 'equipos'])->name('equipos');
         Route::post('equipos', [AdminController::class, 'guardarEquipo'])->name('equipos.store');
+        Route::get('equipos/{equipo}/editar', [AdminController::class, 'editarEquipo'])->name('equipos.editar');
+        Route::put('equipos/{equipo}', [AdminController::class, 'actualizarEquipo'])->name('equipos.update');
         Route::patch('equipos/{equipo}/estado', [AdminController::class, 'cambiarEstadoEquipo'])->name('equipos.estado');
         Route::post('equipos/{equipo}/imagen', [AdminController::class, 'subirImagen'])->name('equipos.imagen');
         Route::delete('equipos/{equipo}/imagen', [AdminController::class, 'quitarImagen'])->name('equipos.imagen.quitar');

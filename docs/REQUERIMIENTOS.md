@@ -106,9 +106,9 @@ Prioridad: **Alta** = imprescindible, **Media** = importante, **Baja** = deseabl
 |---|---|---|---|
 | RF-36 | El sistema debe ofrecer pantallas web con inicio de sesión por sesión de navegador, además de la API con token. | Todos | Media |
 | RF-37 | Cada rol debe ver un dashboard con indicadores propios: el cliente sus reservas y deuda; el empleado lo que debe entregar, recibir e inspeccionar; el administrador equipos, reservas activas, retrasos e ingresos del mes. | Todos | Media |
-| RF-38 | El cliente debe poder reservar desde el catálogo, pagar, cancelar y pagar su deuda desde el navegador. | Cliente | Media |
+| RF-38 | El cliente debe poder reservar desde el catálogo (viendo el total estimado mientras elige equipos y fechas), pagar, cancelar y pagar su deuda desde el navegador. | Cliente | Media |
 | RF-39 | El empleado debe poder entregar, recibir devoluciones e inspeccionar daños desde una pantalla de operaciones. | Empleado | Media |
-| RF-40 | El administrador debe poder registrar equipos, cambiar su estado, bloquear usuarios y ver los reportes en pantalla. | Admin | Media |
+| RF-40 | El administrador debe poder registrar y editar equipos, cambiar su estado, bloquear usuarios y ver los reportes en pantalla. | Admin | Media |
 | RF-41 | El sistema debe incluir datos de demostración con reservas en todos los estados del flujo. | Sistema | Baja |
 | RF-42 | El administrador debe poder subir, cambiar y quitar la foto de cada equipo (JPG, PNG o WEBP de hasta 3 MB), desde la web o la API. El catálogo muestra la foto; si no hay, un ícono según la categoría. Al reemplazar una foto se borra la anterior. | Admin | Baja |
 
@@ -259,6 +259,6 @@ Juan alquila una cámara Sony (tarifa S/ 80 por día, depósito S/ 500, valor de
 | RNF-05 | `AppServiceProvider` (limitadores `api` y `login`) | — |
 | RNF-08 | `lockForUpdate()` en `ReservaService::crear` | Prueba manual: 10 peticiones simultáneas → 1 creada, 9 rechazadas con 409 |
 | RNF-11 | `lang/es/validation.php`, `bootstrap/app.php` | — |
-| RF-36 a RF-40 | `app/Http/Controllers/Web/*`, `resources/views/*`, `routes/web.php` | `tests/Feature/PantallasWebTest.php` (9 pruebas) |
+| RF-36 a RF-40 | `app/Http/Controllers/Web/*`, `resources/views/*`, `routes/web.php` | `tests/Feature/PantallasWebTest.php` (12 pruebas) |
 | RF-41 | `database/seeders/ReservasDemoSeeder.php` | `test_el_seeder_crea_reservas_de_demostracion_en_todos_los_estados` |
 | RF-42 | `app/Services/ImagenEquipoService.php`, comando `equipos:cargar-fotos`, `database/seeders/imagenes/` | `tests/Feature/ImagenEquipoTest.php` (4 pruebas) |

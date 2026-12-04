@@ -141,6 +141,44 @@ class PantallasWebTest extends TestCase
         $this->get('/admin/usuarios')->assertOk();
     }
 
+    public function test_el_admin_edita_un_equipo_y_las_reservas_existentes_conservan_su_precio(): void
+    {
+        $equipo = Equipo::factory()->create(['tarifa_diaria' => 80]);
+        $otro = Equipo::factory()->create();
+        $cliente = User::factory()->create();
+        $this->actingAs($cliente)->post('/reservas', ['equipos' => [$equipo->id], 'fecha_inicio' => '2027-03-05', 'fecha_fin' => '2027-03-08']);
+        $datos = [
+            'categoria_id' => $equipo->categoria_id, 'nombre' => 'Cámara editada', 'marca' => 'Sony', 'modelo' => '',
+            'numero_serie' => $equipo->numero_serie, 'tarifa_diaria' => 95.5, 'monto_deposito' => 500, 'valor_reposicion' => 2000,
+        ];
+
+        $this->get("/admin/equipos/{$equipo->id}/editar")->assertForbidden();
+        $this->put("/admin/equipos/{$equipo->id}", $datos)->assertForbidden();
+
+        $this->actingAs(User::factory()->admin()->create());
+        $this->get("/admin/equipos/{$equipo->id}/editar")->assertOk()->assertSee($equipo->numero_serie)->assertSee('value="80.00"', false);
+        $this->put("/admin/equipos/{$equipo->id}", $datos)->assertRedirect('/admin/equipos')->assertSessionHas('ok');
+
+        $this->assertSame('Cámara editada', $equipo->fresh()->nombre);
+        $this->assertSame('95.50', $equipo->fresh()->tarifa_diaria);
+        $this->assertSame('240.00', Reserva::firstOrFail()->total_alquiler); // RN-12
+
+        // No puede repetir el número de serie de otro equipo ni quedar sin nombre
+        $this->put("/admin/equipos/{$equipo->id}", [...$datos, 'numero_serie' => $otro->numero_serie, 'nombre' => ''])
+            ->assertSessionHasErrors(['numero_serie', 'nombre']);
+    }
+
+    public function test_el_formulario_de_reserva_incluye_los_datos_del_total_en_vivo(): void
+    {
+        Equipo::factory()->create(['tarifa_diaria' => 80, 'monto_deposito' => 500]);
+
+        $this->actingAs(User::factory()->create())->get('/reservas/nueva')->assertOk()
+            ->assertSee('data-tarifa="80.00" data-deposito="500.00"', false)
+            ->assertSee('data-dias-descuento="7"', false)
+            ->assertSee('data-porcentaje="15"', false)
+            ->assertSee('Total a pagar');
+    }
+
     public function test_el_seeder_crea_reservas_de_demostracion_en_todos_los_estados(): void
     {
         Storage::fake('public');

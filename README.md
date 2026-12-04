@@ -46,7 +46,7 @@ docker compose exec app php artisan migrate:fresh --seed
 docker compose down
 ```
 
-El primero ejecuta las 38 pruebas, que usan una base de datos aparte, así que los datos de la demo no se tocan. El segundo muestra los logs de la API. El tercero reinicia la base de datos con los datos de prueba. El último apaga todo (con `docker compose down -v` también se borra la base de datos).
+El primero ejecuta las 40 pruebas, que usan una base de datos aparte, así que los datos de la demo no se tocan. El segundo muestra los logs de la API. El tercero reinicia la base de datos con los datos de prueba. El último apaga todo (con `docker compose down -v` también se borra la base de datos).
 
 > Si el puerto 8000 o el 5434 ya está ocupado en tu PC, cámbialo en `docker-compose.yml` (por ejemplo `"8080:8000"`).
 
@@ -60,7 +60,7 @@ Abre **http://localhost:8000** e inicia sesión. Cada rol ve un menú distinto:
 |---|---|---|
 | Cliente | `juan@renta.test` | Ver el catálogo, reservar, pagar, cancelar, ver sus reservas y pagar deudas |
 | Empleado | `empleado@renta.test` | Entregar equipos, recibir devoluciones e inspeccionar daños |
-| Administrador | `admin@renta.test` | Todo lo anterior, más registrar equipos, bloquear usuarios y ver reportes |
+| Administrador | `admin@renta.test` | Todo lo anterior, más registrar y editar equipos, bloquear usuarios y ver reportes |
 
 La contraseña de todos es `password`.
 
@@ -151,7 +151,7 @@ CREATE DATABASE renta_equipos_test;
 php artisan test
 ```
 
-Son 38 pruebas. Las 24 de la API (`tests/Feature/FlujoAlquilerTest.php`) cubren: cálculo de precio y descuento, doble reserva, reservas consecutivas, expiración, cancelación con y sin penalidad, el flujo completo con multa y daños, deuda y bloqueo, máquina de estados, equipos sin devolver o en mantenimiento, ingresos con cancelaciones, permisos por rol y registro de equipos. Las 10 de las pantallas (`tests/Feature/PantallasWebTest.php`) cubren: login, usuario bloqueado, cierre de sesión al bloquear, menús por rol, permisos, el flujo completo con formularios y el seeder de demostración. Las 4 de fotos (`tests/Feature/ImagenEquipoTest.php`) cubren: subir, reemplazar y quitar por la API, solo imágenes y solo el admin, subida desde la web y la carga en bloque.
+Son 40 pruebas. Las 24 de la API (`tests/Feature/FlujoAlquilerTest.php`) cubren: cálculo de precio y descuento, doble reserva, reservas consecutivas, expiración, cancelación con y sin penalidad, el flujo completo con multa y daños, deuda y bloqueo, máquina de estados, equipos sin devolver o en mantenimiento, ingresos con cancelaciones, permisos por rol y registro de equipos. Las 12 de las pantallas (`tests/Feature/PantallasWebTest.php`) cubren: login, usuario bloqueado, cierre de sesión al bloquear, menús por rol, permisos, el flujo completo con formularios, la edición de equipos, el total en vivo y el seeder de demostración. Las 4 de fotos (`tests/Feature/ImagenEquipoTest.php`) cubren: subir, reemplazar y quitar por la API, solo imágenes y solo el admin, subida desde la web y la carga en bloque.
 
 ---
 

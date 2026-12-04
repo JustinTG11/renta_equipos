@@ -37,6 +37,22 @@ class AdminController extends Controller
         return back()->with('ok', "Equipo «{$equipo->nombre}» registrado.");
     }
 
+    public function editarEquipo(Equipo $equipo): View
+    {
+        return view('admin.editar-equipo', [
+            'equipo' => $equipo,
+            // Incluye la categoría actual aunque esté inactiva, para no cambiarla sin querer.
+            'categorias' => Categoria::where('activa', true)->orWhere('id', $equipo->categoria_id)->orderBy('nombre')->get(),
+        ]);
+    }
+
+    public function actualizarEquipo(EquipoRequest $request, Equipo $equipo): RedirectResponse
+    {
+        $equipo->update($request->safe()->except('imagen'));
+
+        return redirect()->route('admin.equipos')->with('ok', "Equipo «{$equipo->nombre}» actualizado.");
+    }
+
     public function cambiarEstadoEquipo(Request $request, Equipo $equipo): RedirectResponse
     {
         $equipo->update($request->validate(['estado' => ['required', Rule::enum(EstadoEquipo::class)]]));
