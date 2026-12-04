@@ -118,7 +118,7 @@ Prioridad: **Alta** = imprescindible, **Media** = importante, **Baja** = deseabl
 
 | ID | Regla |
 |---|---|
-| **RN-01** | **No hay doble reserva.** Un equipo no puede estar en dos reservas activas (PENDIENTE_PAGO, CONFIRMADA, EN_CURSO, RETRASADA) cuyos rangos se crucen. Dos rangos se cruzan si `inicio_A < fin_B` y `fin_A > inicio_B`. La verificación se hace dentro de una transacción con bloqueo de filas (`SELECT … FOR UPDATE`) para evitar condiciones de carrera. |
+| **RN-01** | **No hay doble reserva.** Un equipo no puede estar en dos reservas activas (PENDIENTE_PAGO, CONFIRMADA, EN_CURSO, RETRASADA) cuyos rangos se crucen. Dos rangos se cruzan si `inicio_A < fin_B` y `fin_A > inicio_B`. La verificación se hace dentro de una transacción con bloqueo de filas (`SELECT … FOR UPDATE`) para evitar condiciones de carrera. Si la fecha de fin ya pasó y el equipo no fue devuelto, sigue ocupado para reservas que empiecen hoy. |
 | **RN-02** | **Precio del alquiler:** `tarifa_diaria × días`. Si el alquiler dura **7 días o más** se aplica **15 % de descuento**. Los días se cuentan como `fecha_fin − fecha_inicio` (mínimo 1). |
 | **RN-03** | **Depósito:** suma del `monto_deposito` de cada equipo de la reserva. Se cobra junto con el alquiler. |
 | **RN-04** | **Plazo de pago:** una reserva no pagada en **30 minutos** pasa a EXPIRADA. |
@@ -130,6 +130,7 @@ Prioridad: **Alta** = imprescindible, **Media** = importante, **Baja** = deseabl
 | **RN-10** | La fecha de inicio no puede estar en el pasado y la fecha de fin debe ser posterior a la de inicio. Duración máxima: 30 días. |
 | **RN-11** | Solo se pueden reservar equipos en estado DISPONIBLE. |
 | **RN-12** | Los precios se guardan en la reserva al momento de crearla; un cambio de tarifa posterior no afecta reservas existentes. |
+| **RN-13** | Solo se entregan equipos en estado DISPONIBLE y que ningún otro cliente tenga sin devolver. |
 
 ### 3.1 Máquina de estados de la reserva
 
@@ -244,6 +245,7 @@ Juan alquila una cámara Sony (tarifa S/ 80 por día, depósito S/ 500, valor de
 | RF-16, RN-04 | `ReservaService::pagar` | `test_no_se_puede_pagar_despues_del_plazo_aunque_no_haya_corrido_la_tarea` |
 | RF-17, RN-08 | `ReservaService::cancelar` | `test_cancelar_con_48_horas_…`, `test_cancelar_con_menos_de_48_horas_…` |
 | RF-20, RF-21 | `ReservaService::entregar` | `test_no_se_entrega_antes_de_la_fecha_de_inicio` |
+| RN-13 | `ReservaService::verificarEquiposEnAlmacen` | `test_no_se_entrega_un_equipo_que_otro_cliente_no_devolvio`, `test_no_se_entrega_un_equipo_en_mantenimiento` |
 | RF-22, RN-05 | `ReservaService::devolver` | `test_flujo_completo_con_retraso_y_dano_leve_ejemplo_de_juan` |
 | RF-23 a RF-25, RN-06, RN-07 | `ReservaService::inspeccionar` | `test_flujo_completo_…`, `test_liquidacion_negativa_…`, `test_perdida_total_da_de_baja_el_equipo`, `test_la_inspeccion_debe_incluir_…` |
 | RF-27, RF-28, RN-09 | `ReservaService::pagarDeuda`, `User::puedeReservar` | `test_liquidacion_negativa_genera_deuda_que_impide_reservar_hasta_pagarla` |
@@ -252,7 +254,8 @@ Juan alquila una cámara Sony (tarifa S/ 80 por día, depósito S/ 500, valor de
 | RF-31 | Comando `reservas:recordar-devolucion`, `RecordatorioDevolucion` | — |
 | RF-32 | `ReservaService::cambiarEstado`, tabla `historial_estados` | `test_flujo_completo_…` (6 registros) |
 | Máquina de estados | `EstadoReserva::transicionesPermitidas` | `test_transicion_invalida_devuelve_409` |
-| RF-33 a RF-35 | `ReporteController` | — |
+| RF-33 | `ReporteService::ingresos` | `test_los_ingresos_descuentan_el_alquiler_devuelto_al_cancelar` |
+| RF-34, RF-35 | `ReporteController` | — |
 | RNF-05 | `AppServiceProvider` (limitadores `api` y `login`) | — |
 | RNF-08 | `lockForUpdate()` en `ReservaService::crear` | Prueba manual: 10 peticiones simultáneas → 1 creada, 9 rechazadas con 409 |
 | RNF-11 | `lang/es/validation.php`, `bootstrap/app.php` | — |

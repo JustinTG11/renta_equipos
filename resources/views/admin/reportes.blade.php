@@ -19,7 +19,7 @@
             <span class="chip-icono verde"><x-icono nombre="dinero" tam="24" /></span>
             <div>
                 <div class="valor">S/ {{ number_format($ingresos['resumen']['ingresos_del_negocio'], 2) }}</div>
-                <div class="texto">Ingresos del negocio<br><small>alquileres + multas + daños</small></div>
+                <div class="texto">Ingresos del negocio<br><small>alquileres + multas + daños − cancelaciones</small></div>
             </div>
         </div>
         <div class="tarjeta estadistica">

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CerrarSesionBloqueados;
 use App\Http\Middleware\VerificarRol;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -20,6 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Railway termina el HTTPS en su proxy: se confía en él para generar enlaces https://
         $middleware->trustProxies(at: '*');
+
+        $middleware->web(append: [CerrarSesionBloqueados::class]);
 
         $middleware->alias([
             'rol' => VerificarRol::class,

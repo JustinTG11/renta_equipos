@@ -9,6 +9,9 @@ RUN apt-get update \
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
+# Las fotos pueden pesar hasta 3 MB (RF-42); PHP solo acepta 2 MB por defecto
+RUN printf 'upload_max_filesize=4M\npost_max_size=8M\n' > /usr/local/etc/php/conf.d/subidas.ini
+
 WORKDIR /var/www
 
 # Primero solo las dependencias, para aprovechar la caché de Docker

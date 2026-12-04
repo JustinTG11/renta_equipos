@@ -50,6 +50,18 @@ class PantallasWebTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_al_bloquear_a_un_usuario_se_cierra_su_sesion_web(): void
+    {
+        $usuario = User::factory()->create(['email' => 'c@test.com']);
+        $this->post('/login', ['email' => 'c@test.com', 'password' => 'password'])->assertRedirect('/dashboard');
+
+        $usuario->update(['bloqueado' => true]);
+        $this->app['auth']->forgetGuards();
+
+        $this->get('/dashboard')->assertRedirect('/login')->assertSessionHas('error');
+        $this->assertGuest();
+    }
+
     public function test_cada_rol_ve_su_dashboard_y_sus_menus(): void
     {
         $this->actingAs(User::factory()->create())->get('/dashboard')->assertOk()->assertSee('Mis reservas')->assertDontSee('Operaciones');

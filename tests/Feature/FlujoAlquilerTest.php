@@ -254,6 +254,83 @@ class FlujoAlquilerTest extends TestCase
         $this->postJson("/api/reservas/{$id}/entregar")->assertStatus(409);
     }
 
+    public function test_un_equipo_retrasado_sigue_ocupado_hoy_pero_se_puede_reservar_mas_adelante(): void
+    {
+        $this->reservaRetrasada();
+        $otro = User::factory()->create();
+
+        $ids = collect($this->getJson('/api/equipos?desde=2027-03-10&hasta=2027-03-12')->assertOk()->json('data'))->pluck('id');
+        $this->assertFalse($ids->contains($this->camara->id));
+        $this->getJson("/api/equipos/{$this->camara->id}/disponibilidad")->assertOk()
+            ->assertJsonPath('fechas_ocupadas.0.hasta', '2027-03-11');
+
+        $this->reservar($otro, [$this->camara->id], '2027-03-10', '2027-03-12')->assertStatus(409);
+        $this->reservar($otro, [$this->camara->id], '2027-03-15', '2027-03-17')->assertCreated();
+    }
+
+    public function test_no_se_entrega_un_equipo_que_otro_cliente_no_devolvio(): void
+    {
+        $retrasada = $this->reservaRetrasada();
+        $otro = User::factory()->create();
+        $id = $this->reservar($otro, [$this->camara->id], '2027-03-11', '2027-03-13')->assertCreated()->json('data.id');
+        $this->pagar($otro, $id)->assertOk();
+        $this->travelTo(Carbon::parse('2027-03-11 10:00:00'));
+
+        Sanctum::actingAs($this->empleado);
+        $this->postJson("/api/reservas/{$id}/entregar")->assertStatus(409)
+            ->assertJsonPath('detalle.equipos.0.id', $this->camara->id);
+        $this->assertSame(EstadoReserva::CONFIRMADA, Reserva::find($id)->estado);
+
+        $this->postJson("/api/reservas/{$retrasada}/devolver")->assertOk();
+        $this->postJson("/api/reservas/{$id}/entregar")->assertOk();
+    }
+
+    public function test_no_se_entrega_un_equipo_en_mantenimiento(): void
+    {
+        $id = $this->reservaPagada('2027-03-01', '2027-03-03');
+        $this->camara->update(['estado' => EstadoEquipo::EN_MANTENIMIENTO]);
+
+        Sanctum::actingAs($this->empleado);
+        $this->postJson("/api/reservas/{$id}/entregar")->assertStatus(409);
+        $this->assertSame(EstadoReserva::CONFIRMADA, Reserva::find($id)->estado);
+    }
+
+    public function test_los_ingresos_descuentan_el_alquiler_devuelto_al_cancelar(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $ingresos = function () use ($admin) {
+            Sanctum::actingAs($admin);
+
+            return (float) $this->getJson('/api/reportes/ingresos?desde=2027-03-01&hasta=2027-03-01')->assertOk()->json('resumen.ingresos_del_negocio');
+        };
+
+        // Alquiler de S/ 240 cancelado con más de 48 h: se devuelve todo.
+        $id = $this->reservaPagada('2027-03-05', '2027-03-08');
+        $this->assertSame(240.0, $ingresos());
+        Sanctum::actingAs($this->cliente);
+        $this->postJson("/api/reservas/{$id}/cancelar")->assertOk();
+        $this->assertSame(0.0, $ingresos());
+
+        // Cancelado con menos de 48 h: el negocio se queda con la mitad.
+        $id = $this->reservaPagada('2027-03-02', '2027-03-05');
+        Sanctum::actingAs($this->cliente);
+        $this->postJson("/api/reservas/{$id}/cancelar")->assertOk();
+        $this->assertSame(120.0, $ingresos());
+    }
+
+    /** La cámara debía volver el 8 de marzo; hoy es 10 y el cliente aún la tiene. */
+    private function reservaRetrasada(): int
+    {
+        $id = $this->reservaPagada('2027-03-05', '2027-03-08');
+        $this->travelTo(Carbon::parse('2027-03-05 10:00:00'));
+        Sanctum::actingAs($this->empleado);
+        $this->postJson("/api/reservas/{$id}/entregar")->assertOk();
+        $this->travelTo(Carbon::parse('2027-03-10 10:00:00'));
+        $this->artisan('reservas:marcar-retrasadas');
+
+        return $id;
+    }
+
     public function test_un_cliente_no_puede_ver_ni_pagar_reservas_ajenas(): void
     {
         $id = $this->reservar($this->cliente, [$this->camara->id], '2027-03-05', '2027-03-08')->json('data.id');

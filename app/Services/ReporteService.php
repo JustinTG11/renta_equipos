@@ -27,6 +27,15 @@ class ReporteService
                 'total' => round((float) $fila->total, 2),
             ]]);
 
+        // RN-08: al cancelar, el reembolso incluye el depósito (que nunca fue ingreso) y parte o todo el alquiler.
+        $alquilerReembolsado = round((float) Pago::query()
+            ->join('reservas', 'reservas.id', '=', 'pagos.reserva_id')
+            ->where('pagos.tipo', TipoPago::REEMBOLSO->value)
+            ->where('reservas.estado', EstadoReserva::CANCELADA->value)
+            ->whereDate('pagos.created_at', '>=', $desde)
+            ->whereDate('pagos.created_at', '<=', $hasta)
+            ->sum(DB::raw('pagos.monto - reservas.total_deposito')), 2);
+
         $total = fn (TipoPago $t) => $porTipo[$t->value]['total'] ?? 0;
 
         return [
@@ -34,8 +43,9 @@ class ReporteService
             'hasta' => $hasta,
             'por_tipo' => $porTipo,
             'resumen' => [
-                // Lo que la empresa gana: alquileres + multas + daños
-                'ingresos_del_negocio' => round($total(TipoPago::ALQUILER) + $total(TipoPago::MULTA) + $total(TipoPago::DANO), 2),
+                // Lo que la empresa gana: alquileres + multas + daños − alquileres devueltos por cancelación
+                'ingresos_del_negocio' => round($total(TipoPago::ALQUILER) + $total(TipoPago::MULTA) + $total(TipoPago::DANO) - $alquilerReembolsado, 2),
+                'alquiler_reembolsado' => $alquilerReembolsado,
                 // Dinero que realmente entró y salió de caja
                 'entradas_de_caja' => round($total(TipoPago::ALQUILER) + $total(TipoPago::DEPOSITO) + $total(TipoPago::PAGO_DEUDA), 2),
                 'salidas_de_caja' => round($total(TipoPago::REEMBOLSO), 2),

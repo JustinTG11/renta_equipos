@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\EstadoReserva;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -57,5 +58,29 @@ class Reserva extends Model
     public function totalAPagar(): float
     {
         return round((float) $this->total_alquiler + (float) $this->total_deposito, 2);
+    }
+
+    /**
+     * RN-01: reservas que ocupan sus equipos en el rango [desde, hasta).
+     * Dos rangos se cruzan si inicio_A < fin_B y fin_A > inicio_B.
+     * Si ya pasó la fecha de fin y el cliente no devolvió, el equipo sigue ocupado hoy.
+     */
+    public function scopeOcupanEntre(Builder $query, string $desde, string $hasta): Builder
+    {
+        return $query->where(fn (Builder $q) => $q
+            ->where(fn (Builder $q) => $q
+                ->whereIn('estado', EstadoReserva::valoresActivos())
+                ->where('fecha_inicio', '<', $hasta)
+                ->where('fecha_fin', '>', $desde))
+            ->when($desde <= today()->toDateString(), fn (Builder $q) => $q->orWhere(fn (Builder $q) => $q
+                ->sinDevolver()
+                ->where('fecha_inicio', '<', $hasta)
+                ->where('fecha_fin', '<', today()->toDateString()))));
+    }
+
+    /** Reservas cuyos equipos están en manos del cliente. */
+    public function scopeSinDevolver(Builder $query): Builder
+    {
+        return $query->whereIn('estado', [EstadoReserva::EN_CURSO, EstadoReserva::RETRASADA]);
     }
 }

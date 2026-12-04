@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Enums\EstadoEquipo;
-use App\Enums\EstadoReserva;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -51,21 +50,14 @@ class Equipo extends Model
 
     /**
      * RN-01: equipos que tienen una reserva activa que se cruza con [desde, hasta).
-     * Dos rangos se cruzan si inicio_A < fin_B y fin_A > inicio_B.
      */
     public function scopeOcupadosEntre(Builder $query, string $desde, string $hasta): Builder
     {
-        return $query->whereHas('reservaItems.reserva', fn (Builder $q) => $q
-            ->whereIn('estado', EstadoReserva::valoresActivos())
-            ->where('fecha_inicio', '<', $hasta)
-            ->where('fecha_fin', '>', $desde));
+        return $query->whereHas('reservaItems.reserva', fn (Builder $q) => $q->ocupanEntre($desde, $hasta));
     }
 
     public function scopeLibresEntre(Builder $query, string $desde, string $hasta): Builder
     {
-        return $query->whereDoesntHave('reservaItems.reserva', fn (Builder $q) => $q
-            ->whereIn('estado', EstadoReserva::valoresActivos())
-            ->where('fecha_inicio', '<', $hasta)
-            ->where('fecha_fin', '>', $desde));
+        return $query->whereDoesntHave('reservaItems.reserva', fn (Builder $q) => $q->ocupanEntre($desde, $hasta));
     }
 }

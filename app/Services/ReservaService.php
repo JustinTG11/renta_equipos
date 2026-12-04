@@ -169,6 +169,10 @@ class ReservaService
                 throw new ReglaNegocioException('No se puede entregar antes de la fecha de inicio ('.$reserva->fecha_inicio->toDateString().').');
             }
 
+            if ($reserva->estado === EstadoReserva::CONFIRMADA) {
+                $this->verificarEquiposEnAlmacen($reserva);
+            }
+
             $this->cambiarEstado($reserva, EstadoReserva::EN_CURSO, $empleado, 'Equipos entregados al cliente');
             $reserva->update(['entregado_en' => now()]);
 
@@ -391,6 +395,26 @@ class ReservaService
     private function bloquear(Reserva $reserva): Reserva
     {
         return Reserva::whereKey($reserva->id)->lockForUpdate()->firstOrFail();
+    }
+
+    /** RN-13: solo se entregan equipos operativos y que no tenga otro cliente. */
+    private function verificarEquiposEnAlmacen(Reserva $reserva): void
+    {
+        // Se bloquean las filas para que dos entregas simultáneas no usen el mismo equipo.
+        $equipos = Equipo::whereIn('id', $reserva->items()->pluck('equipo_id'))->orderBy('id')->lockForUpdate()->get();
+        $detalle = fn ($lista) => ['equipos' => $lista->map(fn (Equipo $e) => ['id' => $e->id, 'nombre' => $e->nombre])->values()];
+
+        $noOperativos = $equipos->filter(fn (Equipo $e) => $e->estado !== EstadoEquipo::DISPONIBLE);
+        if ($noOperativos->isNotEmpty()) {
+            throw new ReglaNegocioException('No se puede entregar: hay equipos en mantenimiento o dados de baja.', 409, $detalle($noOperativos));
+        }
+
+        $sinDevolver = Equipo::whereIn('id', $equipos->modelKeys())
+            ->whereHas('reservaItems.reserva', fn ($q) => $q->sinDevolver()->whereKeyNot($reserva->id))
+            ->get();
+        if ($sinDevolver->isNotEmpty()) {
+            throw new ReglaNegocioException('No se puede entregar: otro cliente todavía no devuelve estos equipos.', 409, $detalle($sinDevolver));
+        }
     }
 
     /** Aplica la máquina de estados (sección 3.1) y deja registro en la auditoría (RF-32). */
