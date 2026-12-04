@@ -13,19 +13,19 @@
                 <span class="logo"><x-icono nombre="camara" tam="20" /></span>
                 <span>RentaEquipos</span>
             </a>
-            <div>
-                <h1>Alquila el equipo que necesitas, cuando lo necesitas.</h1>
-                <p>Cámaras, herramientas, instrumentos y sonido. Reserva en línea, paga al instante y recoge en el almacén.</p>
-            </div>
             @if ($vitrina->isNotEmpty())
                 @include('partials.vitrina')
             @endif
+            <div class="lema">
+                <h1>Alquila el equipo que necesitas, cuando lo necesitas.</h1>
+                <p>Reserva en línea y recoge en el almacén.</p>
+            </div>
         </section>
 
         <section class="panel-formulario">
             <div class="caja-login">
                 @include('partials.avisos')
-                <div>@yield('contenido')</div>
+                <div class="tarjeta tarjeta-login">@yield('contenido')</div>
                 @yield('debajo')
             </div>
         </section>
