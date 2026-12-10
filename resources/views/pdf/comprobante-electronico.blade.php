@@ -1,10 +1,11 @@
 @php
     $n = fn ($monto) => number_format((float) $monto, 2);
-    $emisor = config('alquiler.emisor');
+    $emisor = $empresa->emisor(); // RF-49: los datos de la empresa que emite
+    $color = $empresa->color;
     $iva = (int) round(config('alquiler.iva') * 100);
     $metodo = $reserva->pagos->firstWhere('metodo', '!=', null)?->metodo;
     // El símbolo va en JPG porque dompdf no dibuja degradados en SVG
-    $marca = fn (string $archivo, string $tipo) => "data:image/{$tipo};base64,".base64_encode((string) file_get_contents(public_path("img/marca/{$archivo}")));
+    $marca = fn (string $archivo, string $tipo) => ($ruta = $empresa->archivoLogo($archivo)) ? "data:image/{$tipo};base64,".base64_encode((string) file_get_contents(public_path($ruta))) : null;
 @endphp
 <!DOCTYPE html>
 <html lang="es">
@@ -19,18 +20,21 @@
         td { vertical-align: top; }
         .suave { color: #64618a; }
         .numero { text-align: right; white-space: nowrap; }
-        .franja { position: fixed; top: -40px; left: -42px; right: -42px; height: 9px; background: #5b35e0; }
-        .franja div { width: 150px; height: 9px; margin-left: auto; background: #ff4fa3; }
-        .rotulo { font-size: 7.5px; font-weight: bold; color: #5b35e0; text-transform: uppercase; letter-spacing: .6px; }
+        .franja { position: fixed; top: -40px; left: -42px; right: -42px; height: 9px; background: {{ $color }}; }
+        .franja div { width: 150px; height: 9px; margin-left: auto; background: {{ $empresa->logo ? '#ff4fa3' : $color }}; }
+        .rotulo { font-size: 7.5px; font-weight: bold; color: {{ $color }}; text-transform: uppercase; letter-spacing: .6px; }
 
         .simbolo { width: 50px; height: 50px; }
         .nombre { width: 187px; height: 30px; margin-top: 3px; }
+        .iniciales { width: 50px; height: 50px; text-align: center; background: {{ $color }}; color: #fff; border-radius: 12px; }
+        .iniciales div { padding-top: 13px; font-size: 20px; line-height: 24px; font-weight: bold; }
+        .nombre-texto { font-size: 20px; font-weight: bold; color: #1e1b3a; }
         .emisor { margin-top: 20px; }
         .emisor td { padding: 3px 0; }
         .emisor .etiqueta { width: 92px; color: #64618a; }
 
         .autorizacion { border: 1px solid #cfc8f3; border-radius: 10px; }
-        .autorizacion .titulo { padding: 10px 16px 11px; background: #5b35e0; color: #fff; border-radius: 9px 9px 0 0; }
+        .autorizacion .titulo { padding: 10px 16px 11px; background: {{ $color }}; color: #fff; border-radius: 9px 9px 0 0; }
         .autorizacion .titulo td { vertical-align: middle; }
         .autorizacion .tipo { font-size: 14px; font-weight: bold; }
         .autorizacion .codigo { font-size: 12px; font-weight: bold; }
@@ -44,7 +48,7 @@
         .receptor strong { font-size: 10.5px; }
 
         .lista { margin-top: 16px; }
-        .lista th { text-align: left; padding: 7px 8px; font-size: 8px; color: #5b35e0; border-bottom: 2px solid #5b35e0; }
+        .lista th { text-align: left; padding: 7px 8px; font-size: 8px; color: {{ $color }}; border-bottom: 2px solid {{ $color }}; }
         .lista th.numero { text-align: right; }
         .lista td { padding: 9px 8px; border-bottom: 1px solid #e6e2f8; }
         .lista tr { page-break-inside: avoid; }
@@ -56,7 +60,7 @@
         .pago { margin-top: 10px; }
         .qr { width: 96px; height: 96px; }
         .montos td { padding: 5px 12px; border-bottom: 1px solid #e6e2f8; }
-        .total { margin-top: 8px; padding: 10px 12px 11px; background: #5b35e0; color: #fff; border-radius: 10px; }
+        .total { margin-top: 8px; padding: 10px 12px 11px; background: {{ $color }}; color: #fff; border-radius: 10px; }
         .total td { vertical-align: middle; font-weight: bold; font-size: 10.5px; }
         .total .numero { font-size: 17px; }
 
@@ -67,7 +71,7 @@
         .completo .signo { width: 34px; font-size: 15px; color: #8d7be0; }
         .completo p { margin: 8px 0 0; }
 
-        .gracias { margin-top: 20px; text-align: center; font-size: 11px; font-weight: bold; color: #5b35e0; }
+        .gracias { margin-top: 20px; text-align: center; font-size: 11px; font-weight: bold; color: {{ $color }}; }
         .pie { position: fixed; bottom: -50px; left: 0; right: 0; padding-top: 9px; border-top: 1px solid #e6e2f8; font-size: 7.8px; color: #64618a; }
     </style>
 </head>
@@ -76,7 +80,7 @@
     <div class="pie">
         <table>
             <tr>
-                <td><strong>{{ $emisor['nombre'] }}</strong> · {{ preg_replace('#^https?://#', '', url('/')) }}<br>Emitido en ambiente de pruebas, sin validez tributaria.</td>
+                <td><strong>{{ $emisor['nombre'] }}</strong> · {{ preg_replace('#^https?://#', '', $empresa->url()) }}<br>Emitido en ambiente de pruebas, sin validez tributaria.</td>
                 <td class="numero">{{ $c->tipo->etiqueta() }} {{ $c->codigo() }}<br>Reserva {{ $reserva->codigo }}</td>
             </tr>
         </table>
@@ -87,8 +91,14 @@
             <td style="padding-right: 18px">
                 <table>
                     <tr>
-                        <td style="width: 61px"><img class="simbolo" src="{{ $marca('simbolo.jpg', 'jpeg') }}" alt=""></td>
-                        <td><img class="nombre" src="{{ $marca('nombre.svg', 'svg+xml') }}" alt="{{ $emisor['nombre'] }}"><br><span class="suave">{{ $emisor['lema'] }}</span></td>
+                        @if ($simbolo = $marca('simbolo.jpg', 'jpeg'))
+                            <td style="width: 61px"><img class="simbolo" src="{{ $simbolo }}" alt=""></td>
+                            <td><img class="nombre" src="{{ $marca('nombre.svg', 'svg+xml') }}" alt="{{ $emisor['nombre'] }}"><br><span class="suave">{{ $emisor['lema'] }}</span></td>
+                        @else
+                            {{-- Empresa sin logo: sus iniciales en un cuadro de su color --}}
+                            <td style="width: 61px"><div class="iniciales"><div>{{ $empresa->iniciales() }}</div></div></td>
+                            <td><span class="nombre-texto">{{ $emisor['nombre'] }}</span><br><span class="suave">{{ $emisor['lema'] }}</span></td>
+                        @endif
                     </tr>
                 </table>
                 <table class="emisor">
@@ -200,7 +210,7 @@
                 <td class="signo">+</td>
                 <td><span class="suave">Depósito de garantía</span><strong>$ {{ $n($reserva->total_deposito) }}</strong></td>
                 <td class="signo">=</td>
-                <td><span class="suave">{{ $c->esNota() ? 'Total devuelto' : 'Total pagado' }}</span><strong style="color: #5b35e0">$ {{ $n((float) $c->total + (float) $reserva->total_deposito) }}</strong></td>
+                <td><span class="suave">{{ $c->esNota() ? 'Total devuelto' : 'Total pagado' }}</span><strong style="color: {{ $color }}">$ {{ $n((float) $c->total + (float) $reserva->total_deposito) }}</strong></td>
             </tr>
         </table>
         <p class="suave">{{ $c->esNota() ? 'El depósito no aparece en la nota de crédito porque nunca se facturó.' : 'El depósito no se factura porque no es una venta: se te devuelve si entregas a tiempo y sin daños.' }}</p>

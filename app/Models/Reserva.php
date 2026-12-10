@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\EstadoReserva;
+use App\Models\Concerns\PerteneceAEmpresa;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Reserva extends Model
 {
+    use PerteneceAEmpresa;
+
     protected $guarded = ['id'];
 
     protected function casts(): array

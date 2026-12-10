@@ -6,6 +6,7 @@ use App\Enums\EstadoCorreo;
 use App\Http\Controllers\Controller;
 use App\Models\Comprobante;
 use App\Services\ComprobanteService;
+use App\Support\EmpresaActual;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
@@ -36,8 +37,11 @@ class ComprobanteController extends Controller
     }
 
     /** Página pública a la que lleva el código QR. No muestra el nombre ni el documento completo. */
-    public function verificar(Comprobante $comprobante): View
+    /** Dirección pública (sin empresa): la página se muestra con la marca de la empresa que emitió. */
+    public function verificar(Comprobante $comprobante, EmpresaActual $actual): View
     {
+        $actual->activar($comprobante->empresa);
+
         return view('verificar-comprobante', ['c' => $comprobante->load('referencia')]);
     }
 }

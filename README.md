@@ -3,8 +3,10 @@
 Sistema en **Laravel 13 + PostgreSQL** para un negocio que alquila cámaras, herramientas e instrumentos.
 Tiene **pantallas web** (Blade) para usarlo desde el navegador y una **API REST** (JSON) con la misma lógica.
 Gestiona el ciclo completo: **reserva → pago (alquiler + depósito) → entrega → devolución → inspección → liquidación**.
+Es **multiempresa (SaaS multitenant)**: varias empresas de alquiler usan la misma aplicación, cada una en su dirección `/e/{empresa}` y sin ver los datos de las demás.
 
 📄 Los requerimientos funcionales y no funcionales, las reglas de negocio y los casos de uso están en [`docs/REQUERIMIENTOS.md`](docs/REQUERIMIENTOS.md).
+🎓 Cómo cumple los temas de la Unidad 3 (MVC, ORM y migraciones, middlewares y multitenant, caso de estudio) y su equivalencia con Django: [`docs/UNIDAD3.md`](docs/UNIDAD3.md).
 
 ---
 
@@ -20,8 +22,9 @@ docker compose up -d --build
 
 La primera vez tarda unos minutos. Al terminar:
 
-- **Pantallas web:** http://localhost:8000 (inicia sesión con los usuarios de prueba de abajo)
-- **API:** http://localhost:8000/api (prueba con http://localhost:8000/api/equipos)
+- **Plataforma:** http://localhost:8000 (lista de empresas)
+- **Pantallas web de la empresa principal:** http://localhost:8000/e/renta-equipos (inicia sesión con los usuarios de prueba de abajo)
+- **API:** http://localhost:8000/api/e/renta-equipos (prueba con http://localhost:8000/api/e/renta-equipos/equipos)
 - La base de datos se crea, se migra y se cargan los datos de prueba **automáticamente**.
 - El servicio `scheduler` ejecuta las tareas automáticas (expiración, retrasos y recordatorios).
 
@@ -54,7 +57,7 @@ El primero ejecuta las 62 pruebas, que usan una base de datos aparte, así que l
 
 ## 2. Pantallas web
 
-Abre **http://localhost:8000**. La página de inicio y la ficha de cada equipo, con su calendario, son públicas. Al iniciar sesión, cada rol ve un menú distinto:
+Abre **http://localhost:8000/e/renta-equipos**. La página de inicio y la ficha de cada equipo, con su calendario, son públicas. Al iniciar sesión, cada rol ve un menú distinto:
 
 | Rol | Usuario | Qué puede hacer |
 |---|---|---|
@@ -63,6 +66,8 @@ Abre **http://localhost:8000**. La página de inicio y la ficha de cada equipo, 
 | Administrador | `admin@renta.test` | Todo lo anterior, más registrar y editar equipos, bloquear usuarios y ver reportes |
 
 La contraseña de todos es `password`. En la pantalla de inicio de sesión también hay un botón **Entrar** para cada usuario de prueba.
+
+**Otras empresas.** El seeder crea una segunda empresa, **Sonido Andino** (http://localhost:8000/e/sonido-andino), con su propio catálogo y sus usuarios: `admin@sonidoandino.test`, `empleado@sonidoandino.test` y `carla@sonidoandino.test`. Juan no existe en Sonido Andino, y la factura de Carla es la número 1 de esa empresa, con su RUC. El superadministrador de la plataforma (`plataforma@renta.test`) entra en http://localhost:8000/plataforma/login y desde ahí crea o suspende empresas. Ver la [sección 10](#10-multiempresa-saas-multitenant).
 
 ### Datos de demostración
 Al levantar el proyecto se crean **7 reservas** en todos los estados del flujo, para mostrar el sistema sin esperar días:
@@ -151,7 +156,7 @@ CREATE DATABASE renta_equipos_test;
 php artisan test
 ```
 
-Son 62 pruebas. Las 25 de la API (`tests/Feature/FlujoAlquilerTest.php`) cubren: cálculo de precio y descuento, doble reserva, reservas consecutivas, expiración, cancelación con y sin penalidad, el flujo completo con multa y daños, deuda y bloqueo, máquina de estados, equipos sin devolver o en mantenimiento, ingresos con cancelaciones, ranking de equipos, permisos por rol y registro de equipos. Las 24 de las pantallas (`tests/Feature/PantallasWebTest.php`) cubren: login, usuario bloqueado, cierre de sesión al bloquear, menús por rol, permisos, el flujo completo con formularios, la edición de equipos, el total en vivo, el comprobante en PDF, la página de inicio, el calendario de cada equipo, los ingresos por mes y el seeder de demostración. Las 9 de comprobantes (`tests/Feature/ComprobanteTest.php`) cubren: factura con cédula y con RUC, nota de crédito, IVA, numeración, clave de acceso, correo enviado, fallido y simulado, permisos y verificación con QR. Las 4 de fotos (`tests/Feature/ImagenEquipoTest.php`) cubren: subir, reemplazar y quitar por la API, solo imágenes y solo el admin, subida desde la web y la carga en bloque.
+Son 73 pruebas. Las 25 de la API (`tests/Feature/FlujoAlquilerTest.php`) cubren: cálculo de precio y descuento, doble reserva, reservas consecutivas, expiración, cancelación con y sin penalidad, el flujo completo con multa y daños, deuda y bloqueo, máquina de estados, equipos sin devolver o en mantenimiento, ingresos con cancelaciones, ranking de equipos, permisos por rol y registro de equipos. Las 24 de las pantallas (`tests/Feature/PantallasWebTest.php`) cubren: login, usuario bloqueado, cierre de sesión al bloquear, menús por rol, permisos, el flujo completo con formularios, la edición de equipos, el total en vivo, el comprobante en PDF, la página de inicio, el calendario de cada equipo, los ingresos por mes y el seeder de demostración. Las 9 de comprobantes (`tests/Feature/ComprobanteTest.php`) cubren: factura con cédula y con RUC, nota de crédito, IVA, numeración, clave de acceso, correo enviado, fallido y simulado, permisos y verificación con QR. Las 4 de fotos (`tests/Feature/ImagenEquipoTest.php`) cubren: subir, reemplazar y quitar por la API, solo imágenes y solo el admin, subida desde la web y la carga en bloque. Las 11 de multiempresa (`tests/Feature/MultitenantTest.php`) cubren: catálogos separados, token y sesión que no sirven en otra empresa, reservas ajenas que dan 404, el mismo correo en dos empresas, categorías y equipos ajenos rechazados, numeración y RUC por empresa, el panel del superadministrador, empresas suspendidas, las direcciones antiguas y las tareas automáticas para todas las empresas.
 
 ---
 
@@ -169,11 +174,13 @@ app/
 │   ├── Controllers/Web/    Pantallas (Blade): llaman al MISMO servicio
 │   ├── Requests/           Validaciones de entrada
 │   ├── Resources/          Formato del JSON de respuesta
-│   └── Middleware/VerificarRol.php
+│   └── Middleware/         IdentificarEmpresa (multitenant), VerificarRol, CerrarSesionBloqueados
+├── Support/                EmpresaActual (empresa de la petición) y ReglasEmpresa (validaciones por empresa)
 ├── Policies/ReservaPolicy.php   Un cliente solo ve sus reservas
 ├── Console/Commands/       Tareas automáticas
 ├── Exceptions/ReglaNegocioException.php
 └── Models/
+    └── Concerns/PerteneceAEmpresa.php  ← filtra cada consulta por empresa (global scope)
 resources/views/            Pantallas Blade (layouts, catálogo, reservas, operaciones, admin)
 public/css/app.css          Estilos de las pantallas (sin npm ni dependencias externas)
 database/seeders/           Usuarios, catálogo y reservas de demostración
@@ -187,7 +194,9 @@ docker-compose.yml          Servicios: db, app y scheduler
 **Capas:** Controlador (API o Web) → Servicio → Modelo. Las reglas de negocio no están en los controladores, por eso las pantallas y la API se comportan exactamente igual.
 
 ### Base de datos
+Todas las tablas principales tienen `empresa_id` → `empresas` (multitenant con una sola base de datos).
 ```
+empresas ──< users, categorias, equipos, reservas, pagos, comprobantes
 users ─────────┐
                ├──< reservas ──< reserva_items >── equipos >── categorias
                │        │              │
@@ -210,36 +219,38 @@ Cualquier otra transición responde **409 Conflict**.
 
 ## 6. Endpoints de la API
 
+Todas las rutas llevan la empresa: `/api/e/{empresa}/...`, por ejemplo `/api/e/renta-equipos/equipos`. El token que se obtiene en una empresa solo sirve en esa empresa.
+
 Todas las rutas protegidas necesitan el encabezado `Authorization: Bearer <token>` y `Accept: application/json`.
 
 | Método | Ruta | Rol | Descripción |
 |---|---|---|---|
-| POST | `/api/auth/registro` | público | Registrar cliente |
-| POST | `/api/auth/login` | público | Iniciar sesión (devuelve el token) |
-| POST | `/api/auth/logout` | todos | Cerrar sesión |
-| GET | `/api/perfil` | todos | Mis datos y deuda |
-| POST | `/api/perfil/pagar-deuda` | cliente | Pagar deuda |
-| GET | `/api/categorias` | público | Listar categorías |
-| GET | `/api/equipos?categoria_id=&buscar=&desde=&hasta=` | público | Catálogo (con `desde`/`hasta` solo muestra los libres) |
-| GET | `/api/equipos/{id}` | público | Detalle de un equipo |
-| GET | `/api/equipos/{id}/disponibilidad` | público | Fechas ocupadas |
-| POST | `/api/reservas` | cliente | Crear reserva |
-| GET | `/api/reservas?estado=` | todos | Cliente: las suyas · Personal: todas |
-| GET | `/api/reservas/{id}` | dueño o personal | Detalle con pagos e historial |
-| POST | `/api/reservas/{id}/pagar` | cliente dueño | Pagar alquiler + depósito |
-| POST | `/api/reservas/{id}/cancelar` | dueño o admin | Cancelar |
-| POST | `/api/reservas/{id}/entregar` | empleado, admin | Entregar equipos |
-| POST | `/api/reservas/{id}/devolver` | empleado, admin | Registrar devolución (calcula la multa) |
-| POST | `/api/reservas/{id}/inspeccion` | empleado, admin | Inspección y liquidación |
-| POST · PUT · DELETE | `/api/categorias…` | admin | Gestión de categorías |
-| POST · PUT | `/api/equipos…` | admin | Gestión de equipos |
-| PATCH | `/api/equipos/{id}/estado` | admin | Mantenimiento o baja |
-| POST · DELETE | `/api/equipos/{id}/imagen` | admin | Subir (multipart, campo `imagen`) o quitar la foto |
-| GET · POST | `/api/usuarios` | admin | Listar usuarios y crear empleados |
-| POST | `/api/usuarios/{id}/bloquear` · `/desbloquear` | admin | Bloquear o desbloquear |
-| GET | `/api/reportes/ingresos?desde=&hasta=` | admin | Ingresos por tipo |
-| GET | `/api/reportes/equipos-mas-alquilados` | admin | Ranking |
-| GET | `/api/reportes/reservas-retrasadas` | admin | Reservas atrasadas |
+| POST | `/api/e/{empresa}/auth/registro` | público | Registrar cliente |
+| POST | `/api/e/{empresa}/auth/login` | público | Iniciar sesión (devuelve el token) |
+| POST | `/api/e/{empresa}/auth/logout` | todos | Cerrar sesión |
+| GET | `/api/e/{empresa}/perfil` | todos | Mis datos y deuda |
+| POST | `/api/e/{empresa}/perfil/pagar-deuda` | cliente | Pagar deuda |
+| GET | `/api/e/{empresa}/categorias` | público | Listar categorías |
+| GET | `/api/e/{empresa}/equipos?categoria_id=&buscar=&desde=&hasta=` | público | Catálogo (con `desde`/`hasta` solo muestra los libres) |
+| GET | `/api/e/{empresa}/equipos/{id}` | público | Detalle de un equipo |
+| GET | `/api/e/{empresa}/equipos/{id}/disponibilidad` | público | Fechas ocupadas |
+| POST | `/api/e/{empresa}/reservas` | cliente | Crear reserva |
+| GET | `/api/e/{empresa}/reservas?estado=` | todos | Cliente: las suyas · Personal: todas |
+| GET | `/api/e/{empresa}/reservas/{id}` | dueño o personal | Detalle con pagos e historial |
+| POST | `/api/e/{empresa}/reservas/{id}/pagar` | cliente dueño | Pagar alquiler + depósito |
+| POST | `/api/e/{empresa}/reservas/{id}/cancelar` | dueño o admin | Cancelar |
+| POST | `/api/e/{empresa}/reservas/{id}/entregar` | empleado, admin | Entregar equipos |
+| POST | `/api/e/{empresa}/reservas/{id}/devolver` | empleado, admin | Registrar devolución (calcula la multa) |
+| POST | `/api/e/{empresa}/reservas/{id}/inspeccion` | empleado, admin | Inspección y liquidación |
+| POST · PUT · DELETE | `/api/e/{empresa}/categorias…` | admin | Gestión de categorías |
+| POST · PUT | `/api/e/{empresa}/equipos…` | admin | Gestión de equipos |
+| PATCH | `/api/e/{empresa}/equipos/{id}/estado` | admin | Mantenimiento o baja |
+| POST · DELETE | `/api/e/{empresa}/equipos/{id}/imagen` | admin | Subir (multipart, campo `imagen`) o quitar la foto |
+| GET · POST | `/api/e/{empresa}/usuarios` | admin | Listar usuarios y crear empleados |
+| POST | `/api/e/{empresa}/usuarios/{id}/bloquear` · `/desbloquear` | admin | Bloquear o desbloquear |
+| GET | `/api/e/{empresa}/reportes/ingresos?desde=&hasta=` | admin | Ingresos por tipo |
+| GET | `/api/e/{empresa}/reportes/equipos-mas-alquilados` | admin | Ranking |
+| GET | `/api/e/{empresa}/reportes/reservas-retrasadas` | admin | Reservas atrasadas |
 
 📮 En `docs/RentaEquipos.postman_collection.json` hay una colección de Postman con todo el flujo, lista para importar. Después del login guarda el token automáticamente.
 
@@ -247,7 +258,7 @@ Todas las rutas protegidas necesitan el encabezado `Authorization: Bearer <token
 
 **Crear reserva**
 ```http
-POST /api/reservas
+POST /api/e/renta-equipos/reservas
 { "equipos": [1, 3], "fecha_inicio": "2027-03-05", "fecha_fin": "2027-03-08" }
 ```
 ```json
@@ -272,14 +283,14 @@ POST /api/reservas
 
 **Pagar**
 ```http
-POST /api/reservas/1/pagar
+POST /api/e/renta-equipos/reservas/1/pagar
 { "metodo": "DEUNA", "referencia": "OP-123456" }
 ```
 Métodos válidos: `TARJETA`, `DEUNA`, `PAYPHONE`, `EFECTIVO`, `TRANSFERENCIA`.
 
 **Inspección (empleado)**
 ```http
-POST /api/reservas/1/inspeccion
+POST /api/e/renta-equipos/reservas/1/inspeccion
 {
   "inspecciones": [
     { "reserva_item_id": 1, "observaciones": "Todo bien" },
@@ -329,3 +340,25 @@ Por defecto (`MAIL_MAILER=log`) el correo es simulado: solo queda en los logs. P
 | `MAIL_FROM_NAME` | `RentaEquipos` |
 
 Se usa la API de Brevo y no SMTP porque Railway bloquea SMTP en los planes básicos. A los usuarios de prueba (`@renta.test`) nunca se les envía correo porque esas direcciones no existen.
+
+## 10. Multiempresa (SaaS multitenant)
+
+Varias empresas de alquiler comparten la aplicación y la base de datos, pero cada una ve solo lo suyo.
+
+| Dirección | Qué es |
+|---|---|
+| `/` | Plataforma: lista de empresas activas |
+| `/e/{empresa}/...` | Pantallas de una empresa (por ejemplo `/e/renta-equipos/login`) |
+| `/api/e/{empresa}/...` | API de una empresa |
+| `/plataforma` | Panel del superadministrador: empresas, totales, crear y suspender |
+| `/verificar/{token}` | Verificación pública de un comprobante (muestra la empresa que lo emitió) |
+
+**Cómo se aíslan los datos:**
+
+1. El middleware `IdentificarEmpresa` lee `{empresa}` de la dirección, busca la empresa (404 si no existe, página de "suspendida" si está inactiva) y la guarda en `EmpresaActual`. Va antes de la sesión y de la autenticación.
+2. Los modelos `User`, `Categoria`, `Equipo`, `Reserva`, `Pago` y `Comprobante` usan el trait `PerteneceAEmpresa`: un *global scope* agrega `where empresa_id = ?` a **todas** las consultas y, al crear un registro, completa su `empresa_id`. Por eso `Equipo::all()` ya devuelve solo los equipos de la empresa, y `/e/otra/reservas/5` responde 404 si la reserva 5 es de otra empresa.
+3. Como el usuario también se busca con ese filtro, una sesión o un token de otra empresa no encuentra a su usuario: queda como invitado (401 en la API).
+4. Las validaciones `unique` y `exists` miran solo la empresa actual (`ReglasEmpresa`): el mismo correo puede ser cliente de dos empresas.
+5. Las tareas programadas (`reservas:expirar`, etc.) no pasan por una dirección, así que atienden a todas las empresas. Los correos usan los datos y el enlace de la empresa de cada reserva.
+
+Las direcciones de antes (`/login`, `/reservas/15`...) redirigen a la empresa principal, así que los enlaces de los correos ya enviados siguen funcionando. La migración `2026_12_09_100000_crear_empresas_multitenant` crea la empresa principal **RentaEquipos** y le asigna todos los datos existentes, sin borrar nada.

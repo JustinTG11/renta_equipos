@@ -83,6 +83,7 @@ class ReservaService
             $deposito = $equipos->sum(fn (Equipo $e) => (float) $e->monto_deposito);
 
             $reserva = Reserva::create([
+                'empresa_id' => $cliente->empresa_id, // RF-48: la reserva es de la empresa del cliente
                 'codigo' => 'RES-'.now()->format('ymd').'-'.Str::upper(Str::random(5)),
                 'cliente_id' => $cliente->id,
                 'fecha_inicio' => $inicio,
@@ -356,6 +357,7 @@ class ReservaService
             }
 
             $cliente->pagos()->create([
+                'empresa_id' => $cliente->empresa_id,
                 'tipo' => TipoPago::PAGO_DEUDA,
                 'monto' => $monto,
                 'metodo' => $metodo,
@@ -462,6 +464,7 @@ class ReservaService
     private function registrarPago(Reserva $reserva, User $usuario, TipoPago $tipo, float $monto, ?MetodoPago $metodo, ?string $referencia): void
     {
         $reserva->pagos()->create([
+            'empresa_id' => $reserva->empresa_id,
             'usuario_id' => $usuario->id,
             'tipo' => $tipo,
             'monto' => round($monto, 2),

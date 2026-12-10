@@ -9,6 +9,7 @@
             <h1>{{ $valido ? 'El comprobante coincide con nuestro registro' : 'Los datos de este comprobante fueron alterados' }}</h1>
             <p class="suave">Compara estos datos con los del PDF.</p>
             <dl class="datos">
+                <dt>Emisor</dt><dd>{{ $empresaActual->nombre }} · RUC {{ $empresaActual->ruc }}</dd>
                 <dt>Tipo</dt><dd>{{ $c->tipo->etiqueta() }}</dd>
                 <dt>Número</dt><dd class="sin-corte">{{ $c->codigo() }}</dd>
                 @if ($c->referencia)<dt>Modifica a</dt><dd>{{ $c->referencia->codigo() }}</dd>@endif

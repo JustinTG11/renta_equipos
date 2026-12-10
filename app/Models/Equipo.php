@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\EstadoEquipo;
 use App\Enums\EstadoReserva;
+use App\Models\Concerns\PerteneceAEmpresa;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\Storage;
 
 class Equipo extends Model
 {
-    use HasFactory;
+    use HasFactory, PerteneceAEmpresa;
 
     protected $attributes = [
         'estado' => 'DISPONIBLE',

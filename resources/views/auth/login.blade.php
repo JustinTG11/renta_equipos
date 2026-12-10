@@ -23,16 +23,12 @@
 @endsection
 
 @section('debajo')
-    {{-- Usuarios de DatabaseSeeder. Cada botón envía el mismo formulario de login, ya lleno. --}}
+    {{-- Usuarios de prueba de esta empresa. Cada botón envía el mismo formulario de login, ya lleno. --}}
+    @if ($demo->isNotEmpty())
     <section class="demo" aria-labelledby="demo-titulo">
         <h3 id="demo-titulo">¿Solo quieres probar el sistema?</h3>
         <p>Elige un usuario de prueba y entra con un clic, sin escribir nada.</p>
-        @foreach ([
-            ['Administrador', 'morado', 'admin@renta.test'],
-            ['Empleado', 'azul', 'empleado@renta.test'],
-            ['Cliente Juan', 'verde', 'juan@renta.test'],
-            ['Cliente María', 'verde', 'maria@renta.test'],
-        ] as [$nombre, $color, $correo])
+        @foreach ($demo as ['nombre' => $nombre, 'color' => $color, 'correo' => $correo])
             <form method="POST" action="{{ route('login') }}" class="demo-usuario">
                 @csrf
                 <input type="hidden" name="email" value="{{ $correo }}">
@@ -46,4 +42,5 @@
         @endforeach
         <p class="demo-clave">Si prefieres escribirlo arriba, la <strong>contraseña</strong> es la misma para todos: <code>password</code></p>
     </section>
+    @endif
 @endsection

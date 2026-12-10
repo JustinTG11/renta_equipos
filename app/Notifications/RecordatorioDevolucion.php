@@ -29,6 +29,7 @@ class RecordatorioDevolucion extends Notification
             ->line("Te recordamos que mañana {$this->reserva->fecha_fin->format('d/m/Y')} vence tu alquiler.")
             ->line("Equipos: {$equipos}.")
             ->line('Si los devuelves tarde se cobra una multa de 1.5 veces la tarifa diaria por cada día de atraso.')
-            ->salutation('Equipo de RentaEquipos');
+            ->action('Ver mi reserva', $this->reserva->empresa->url('reservas.show', ['reserva' => $this->reserva]))
+            ->salutation("Equipo de {$this->reserva->empresa->nombre}");
     }
 }

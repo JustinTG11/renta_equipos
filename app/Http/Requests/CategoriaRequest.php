@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Support\ReglasEmpresa;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class CategoriaRequest extends FormRequest
 {
@@ -13,7 +13,7 @@ class CategoriaRequest extends FormRequest
         $requerido = $this->isMethod('post') ? 'required' : 'sometimes';
 
         return [
-            'nombre' => [$requerido, 'string', 'max:80', Rule::unique('categorias', 'nombre')->ignore($id)],
+            'nombre' => [$requerido, 'string', 'max:80', ReglasEmpresa::unico('categorias', 'nombre')->ignore($id)],
             'descripcion' => ['nullable', 'string', 'max:255'],
             'activa' => ['sometimes', 'boolean'],
         ];

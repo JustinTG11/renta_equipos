@@ -29,7 +29,8 @@
         default => null,
     };
 
-    $marca = fn (string $archivo) => 'data:image/svg+xml;base64,'.base64_encode((string) file_get_contents(public_path("img/marca/{$archivo}")));
+    $empresa = $reserva->empresa;
+    $marca = fn (string $archivo) => ($ruta = $empresa->archivoLogo($archivo)) ? 'data:image/svg+xml;base64,'.base64_encode((string) file_get_contents(public_path($ruta))) : null;
 @endphp
 <!DOCTYPE html>
 <html lang="es">
@@ -46,9 +47,9 @@
         .suave { color: #64618a; }
         .numero { text-align: right; white-space: nowrap; }
 
-        .banda { margin: -36px -42px 0; padding: 24px 42px 22px; background: #5b35e0; color: #fff; border-bottom: 5px solid #ff4fa3; }
+        .banda { margin: -36px -42px 0; padding: 24px 42px 22px; background: {{ $empresa->color }}; color: #fff; border-bottom: 5px solid {{ $empresa->logo ? '#ff4fa3' : $empresa->color }}; }
         .banda td { vertical-align: middle; }
-        .logo { width: 40px; height: 40px; background: #7d5cf0; border-radius: 10px; text-align: center; }
+        .logo { width: 40px; height: 40px; background: {{ $empresa->logo ? '#7d5cf0' : '#ffffff' }}; color: {{ $empresa->color }}; border-radius: 10px; text-align: center; }
         .logo img { width: 40px; height: 40px; }
         .nombre { width: 131px; height: 21px; }
         .tipo { font-size: 13px; font-weight: bold; }
@@ -72,11 +73,11 @@
         .cuentas { margin-top: 18px; page-break-inside: avoid; }
         .cuentas .izquierda { width: 47%; padding-right: 22px; }
         .montos td { padding: 4px 10px; }
-        .montos .total td { padding: 9px 10px 10px; font-weight: bold; font-size: 13px; color: #fff; background: #5b35e0; }
+        .montos .total td { padding: 9px 10px 10px; font-weight: bold; font-size: 13px; color: #fff; background: {{ $empresa->color }}; }
         .montos .total.verde td { background: #047857; }
         .montos .total.rojo td { background: #be123c; }
         .montos .aire td { padding: 0; height: 6px; }
-        .nota { padding: 10px 12px 11px; background: #f1eeff; border-left: 3px solid #5b35e0; }
+        .nota { padding: 10px 12px 11px; background: #f1eeff; border-left: 3px solid {{ $empresa->color }}; }
         .nota + .nota { margin-top: 8px; }
         .nota strong { display: block; margin-bottom: 2px; }
         .bloque { page-break-inside: avoid; }
@@ -84,13 +85,18 @@
     </style>
 </head>
 <body>
-    <div class="pie">Documento interno de RentaEquipos. No reemplaza a la factura electrónica.<br>{{ $reserva->codigo }} · Emitido el {{ now()->format('d/m/Y H:i') }}</div>
+    <div class="pie">Documento interno de {{ $empresa->nombre }}. No reemplaza a la factura electrónica.<br>{{ $reserva->codigo }} · Emitido el {{ now()->format('d/m/Y H:i') }}</div>
 
     <div class="banda">
         <table>
             <tr>
-                <td style="width: 52px"><div class="logo"><img src="{{ $marca('simbolo-blanco.svg') }}" alt=""></div></td>
-                <td><img class="nombre" src="{{ $marca('nombre-claro.svg') }}" alt="RentaEquipos"><br>Alquiler de equipos</td>
+                @if ($simbolo = $marca('simbolo-blanco.svg'))
+                    <td style="width: 52px"><div class="logo"><img src="{{ $simbolo }}" alt=""></div></td>
+                    <td><img class="nombre" src="{{ $marca('nombre-claro.svg') }}" alt="{{ $empresa->nombre }}"><br>{{ $empresa->lema }}</td>
+                @else
+                    <td style="width: 52px"><div class="logo"><div style="padding-top: 11px; font-size: 16px; line-height: 18px; font-weight: bold">{{ $empresa->iniciales() }}</div></div></td>
+                    <td><strong style="font-size: 18px">{{ $empresa->nombre }}</strong><br>{{ $empresa->lema }}</td>
+                @endif
                 <td class="numero"><div class="tipo">{{ $cerrada ? 'Comprobante y liquidación' : 'Comprobante de reserva' }}</div>Emitido el {{ now()->format('d/m/Y H:i') }}</td>
             </tr>
         </table>

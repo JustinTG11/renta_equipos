@@ -7,8 +7,12 @@
  },
  "variable": [
   {
+   "key": "empresa",
+   "value": "renta-equipos"
+  },
+  {
    "key": "base_url",
-   "value": "http://127.0.0.1:8000/api"
+   "value": "http://127.0.0.1:8000/api/e/{{empresa}}"
   },
   {
    "key": "token_cliente",

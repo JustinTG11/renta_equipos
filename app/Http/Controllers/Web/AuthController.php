@@ -17,7 +17,26 @@ class AuthController extends Controller
 {
     public function mostrarLogin(): View
     {
-        return view('auth.login');
+        // Usuarios de prueba (.test) de ESTA empresa, para entrar con un clic
+        $orden = [RolUsuario::ADMIN->value => 0, RolUsuario::EMPLEADO->value => 1, RolUsuario::CLIENTE->value => 2];
+        $demo = User::where('email', 'like', '%.test')->where('bloqueado', false)->get()
+            ->sortBy(fn (User $u) => [$orden[$u->rol->value] ?? 9, $u->id])
+            ->take(4)
+            ->map(fn (User $u) => [
+                'nombre' => match ($u->rol) {
+                    RolUsuario::ADMIN => 'Administrador',
+                    RolUsuario::EMPLEADO => 'Empleado',
+                    default => 'Cliente '.strtok($u->name, ' '),
+                },
+                'color' => match ($u->rol) {
+                    RolUsuario::ADMIN => 'morado',
+                    RolUsuario::EMPLEADO => 'azul',
+                    default => 'verde',
+                },
+                'correo' => $u->email,
+            ])->values();
+
+        return view('auth.login', ['demo' => $demo]);
     }
 
     public function login(LoginRequest $request): RedirectResponse

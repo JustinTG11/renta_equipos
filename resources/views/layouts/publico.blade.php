@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('titulo') · RentaEquipos</title>
+    <title>@yield('titulo') · {{ $empresaActual->nombre ?? 'RentaEquipos' }}</title>
     <meta name="description" content="@yield('descripcion', 'Alquila cámaras, herramientas, instrumentos y equipos de sonido por días. Reserva en línea y recoge en el almacén.')">
     @include('partials.iconos-pestana')
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
@@ -37,8 +37,9 @@
     <footer class="pub-pie">
         <div class="pub-ancho">
             <div>
-                <img src="{{ asset('img/marca/nombre-claro.svg') }}" alt="RentaEquipos" width="137" height="22">
+                <x-marca :ruta="route('inicio')" />
                 <p>Proyecto académico. Los pagos son simulados: no se cobra dinero real.</p>
+                <p><a href="{{ route('plataforma.inicio') }}">Otras empresas en RentaEquipos</a></p>
             </div>
             <p>Fotos de Wikimedia Commons con licencia libre. <a href="https://github.com/JustinTG11/renta_equipos/blob/main/database/seeders/imagenes/CREDITOS.md">Ver autores y licencias</a></p>
         </div>

@@ -116,6 +116,14 @@ Prioridad: **Alta** = imprescindible, **Media** = importante, **Baja** = deseabl
 | RF-45 | Al pagar, el sistema debe emitir una factura electrónica **simulada** por el alquiler, con cédula o RUC y el formato de Ecuador (RIDE): número `001-001-000000001`, IVA, clave de acceso de 49 dígitos con su código de barras y un código QR que lleva a una página pública de verificación. Al cancelar una reserva pagada debe emitir una nota de crédito por el alquiler devuelto. No se envía nada al SRI y el documento debe decir que no tiene valor tributario. | Sistema | Media |
 | RF-46 | El sistema debe enviar cada comprobante en PDF al correo del cliente. Si el correo falla, el pago se conserva y se puede reenviar desde la reserva. A los usuarios de prueba (`.test`) no se les envía. | Sistema | Media |
 
+### Módulo 9 — Multiempresa (SaaS multitenant)
+| ID | Requerimiento | Actor | Prioridad |
+|---|---|---|---|
+| RF-47 | Varias empresas de alquiler deben poder usar la misma aplicación. Cada una tiene su dirección (`/e/{empresa}`), su nombre, su RUC, su color y su logo (o sus iniciales si no tiene logo). La página principal (`/`) muestra las empresas activas. | Todos | Alta |
+| RF-48 | Cada empresa debe ver solo sus datos: usuarios, categorías, equipos, reservas, pagos, comprobantes y reportes. Una sesión o un token de una empresa no sirve en otra, y una reserva o un equipo de otra empresa responde 404. | Sistema | Alta |
+| RF-49 | Cada empresa factura con su propio RUC y nombre, con su propia numeración (cada una empieza en `001-001-000000001`). El PDF, el correo y la página de verificación muestran a la empresa que emitió. | Sistema | Media |
+| RF-50 | Un superadministrador de la plataforma, que no pertenece a ninguna empresa, debe poder ver las empresas con sus totales, crear una empresa con su primer administrador y suspender o activar una empresa. Una empresa suspendida no se puede abrir. | Superadmin | Media |
+
 ---
 
 ## 3. Reglas de negocio (RN)
@@ -136,6 +144,7 @@ Prioridad: **Alta** = imprescindible, **Media** = importante, **Baja** = deseabl
 | **RN-12** | Los precios se guardan en la reserva al momento de crearla; un cambio de tarifa posterior no afecta reservas existentes. |
 | **RN-13** | Solo se entregan equipos en estado DISPONIBLE y que ningún otro cliente tenga sin devolver. |
 | **RN-14** | Los precios incluyen IVA (15 %). Solo se factura el alquiler: el depósito es una garantía y no lleva IVA. Los comprobantes son simulados y no tienen valor tributario. |
+| **RN-15** | El correo, la cédula, el número de serie de un equipo y el nombre de una categoría no se repiten **dentro de una empresa**, pero sí pueden repetirse en empresas distintas (la misma persona puede ser cliente de dos empresas). |
 
 ### 3.1 Máquina de estados de la reserva
 
@@ -178,6 +187,7 @@ Cualquier otra transición es inválida y la API responde **409 Conflict**.
 | RNF-19 | Usabilidad web | Las pantallas funcionan sin dependencias externas (CSS propio, sin npm), se adaptan a celular y muestran los mensajes de éxito y de error en español. |
 | RNF-20 | Consistencia | Las pantallas y la API usan el mismo servicio de negocio (`ReservaService`), así que aplican exactamente las mismas reglas. |
 | RNF-18 | Zona horaria | El sistema opera en `America/Guayaquil`. |
+| RNF-21 | Aislamiento de datos | Multitenant con una sola base de datos: cada tabla principal guarda `empresa_id`. Un middleware identifica la empresa por la dirección y un *global scope* de Eloquent filtra todas las consultas, así que ningún controlador puede olvidarse de filtrar. Las tareas automáticas atienden a todas las empresas. |
 
 ---
 
@@ -271,3 +281,4 @@ Juan alquila una cámara Sony (tarifa $ 80 por día, depósito $ 500, valor de r
 | RF-43 | `Web\ReservaController@comprobante`, `resources/views/pdf/comprobante.blade.php` (librería `barryvdh/laravel-dompdf`) | `test_el_comprobante_en_pdf_…`, `test_el_comprobante_muestra_la_liquidacion_…` |
 | RF-10, RF-44 | `Web\EquipoController` (ficha y calendario), `Web\InicioController`, `Equipo::rangosOcupados` | `test_la_ficha_del_equipo_…`, `test_la_pagina_de_inicio_…` |
 | RF-45, RF-46, RN-14 | `ComprobanteService`, `App\Mail\ComprobanteEmitido`, `Web\ComprobanteController`, comando `comprobantes:emitir-faltantes` | `tests/Feature/ComprobanteTest.php` (9 pruebas) |
+| RF-47 a RF-50, RN-15, RNF-21 | `IdentificarEmpresa` (middleware), `App\Support\EmpresaActual`, `App\Models\Concerns\PerteneceAEmpresa` (global scope), `App\Support\ReglasEmpresa`, `Web\PlataformaController`, migración `crear_empresas_multitenant` | `tests/Feature/MultitenantTest.php` (11 pruebas) |

@@ -1,6 +1,8 @@
 <?php
 
+use App\Enums\RolUsuario;
 use App\Http\Middleware\CerrarSesionBloqueados;
+use App\Http\Middleware\IdentificarEmpresa;
 use App\Http\Middleware\VerificarRol;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -22,7 +24,15 @@ return Application::configure(basePath: dirname(__DIR__))
         // Railway termina el HTTPS en su proxy: se confía en él para generar enlaces https://
         $middleware->trustProxies(at: '*');
 
-        $middleware->web(append: [CerrarSesionBloqueados::class]);
+        // Multitenant: la empresa se identifica antes que la sesión y el usuario
+        $middleware->web(prepend: [IdentificarEmpresa::class], append: [CerrarSesionBloqueados::class]);
+        $middleware->api(prepend: [IdentificarEmpresa::class]);
+
+        // Invitados al login que corresponde y usuarios con sesión a su panel
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('plataforma*') ? route('plataforma.login') : route('login'));
+        $middleware->redirectUsersTo(fn (Request $request) => $request->user()?->rol === RolUsuario::SUPERADMIN
+            ? route('plataforma.panel')
+            : ($request->user()?->empresa?->url('dashboard') ?? route('plataforma.inicio')));
 
         $middleware->alias([
             'rol' => VerificarRol::class,

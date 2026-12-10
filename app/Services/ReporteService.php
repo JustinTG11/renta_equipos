@@ -7,6 +7,7 @@ use App\Enums\TipoPago;
 use App\Models\Pago;
 use App\Models\Reserva;
 use App\Models\ReservaItem;
+use App\Support\EmpresaActual;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -74,9 +75,11 @@ class ReporteService
     /** RF-34: equipos más alquilados; si empatan, primero el que generó más ingresos. */
     public function equiposMasAlquilados(int $limite = 10): Collection
     {
+        // reserva_items no tiene empresa_id: se filtra por la empresa de la reserva
         return ReservaItem::query()
             ->join('reservas', 'reservas.id', '=', 'reserva_items.reserva_id')
             ->join('equipos', 'equipos.id', '=', 'reserva_items.equipo_id')
+            ->when(app(EmpresaActual::class)->id(), fn ($q, $empresa) => $q->where('reservas.empresa_id', $empresa))
             ->whereIn('reservas.estado', [
                 EstadoReserva::CONFIRMADA->value, EstadoReserva::EN_CURSO->value, EstadoReserva::RETRASADA->value,
                 EstadoReserva::DEVUELTA->value, EstadoReserva::CERRADA->value,

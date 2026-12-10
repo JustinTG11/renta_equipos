@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('titulo') · RentaEquipos</title>
+    <title>@yield('titulo') · {{ $empresaActual->nombre ?? 'RentaEquipos' }}</title>
     @include('partials.iconos-pestana')
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
 </head>

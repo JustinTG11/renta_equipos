@@ -4,12 +4,15 @@ namespace App\Models;
 
 use App\Enums\EstadoCorreo;
 use App\Enums\TipoComprobante;
+use App\Models\Concerns\PerteneceAEmpresa;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** RF-45: factura o nota de crédito simulada. No tiene valor tributario. */
 class Comprobante extends Model
 {
+    use PerteneceAEmpresa;
+
     protected $guarded = ['id'];
 
     protected function casts(): array

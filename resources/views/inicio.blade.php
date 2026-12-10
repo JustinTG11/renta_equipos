@@ -1,5 +1,5 @@
 @extends('layouts.publico')
-@section('titulo', 'Alquiler de equipos por días')
+@section('titulo', $empresaActual->lema ?? 'Alquiler de equipos por días')
 
 @php
     $dolares = fn ($monto) => '$ '.number_format((float) $monto, 2);

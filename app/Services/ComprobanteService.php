@@ -59,17 +59,23 @@ class ComprobanteService
             $subtotal = round($total / (1 + config('alquiler.iva')), 2);
             $fecha ??= now();
 
-            // Bloquea el secuencial para que dos pagos al mismo tiempo no usen el mismo número.
-            $numero = DB::table('secuenciales_comprobante')->where('tipo', $tipo->value)->lockForUpdate()->value('ultimo') + 1;
-            DB::table('secuenciales_comprobante')->where('tipo', $tipo->value)->update(['ultimo' => $numero]);
+            $emisora = $reserva->empresa;
+
+            // RF-49: cada empresa tiene su propia numeración. Se bloquea su fila para que dos pagos
+            // al mismo tiempo no usen el mismo número.
+            $secuencial = DB::table('secuenciales_comprobante')->where(['empresa_id' => $emisora->id, 'tipo' => $tipo->value]);
+            DB::table('secuenciales_comprobante')->insertOrIgnore(['empresa_id' => $emisora->id, 'tipo' => $tipo->value, 'ultimo' => 0]);
+            $numero = (clone $secuencial)->lockForUpdate()->value('ultimo') + 1;
+            (clone $secuencial)->update(['ultimo' => $numero]);
 
             $comprobante = new Comprobante([
                 ...$datos,
+                'empresa_id' => $emisora->id,
                 'reserva_id' => $reserva->id,
                 'tipo' => $tipo,
                 'serie' => config('alquiler.emisor.serie'),
                 'numero' => $numero,
-                'clave_acceso' => $this->claveAcceso($tipo, $numero, $fecha),
+                'clave_acceso' => $this->claveAcceso($emisora->ruc, $tipo, $numero, $fecha),
                 'subtotal' => $subtotal,
                 'iva' => round($total - $subtotal, 2),
                 'total' => $total,
@@ -85,11 +91,11 @@ class ComprobanteService
     }
 
     /** Clave de acceso de 49 dígitos, con la misma estructura que usa el SRI. */
-    private function claveAcceso(TipoComprobante $tipo, int $numero, CarbonInterface $fecha): string
+    private function claveAcceso(string $ruc, TipoComprobante $tipo, int $numero, CarbonInterface $fecha): string
     {
         $clave = $fecha->format('dmY')
             .$tipo->codigoSri()
-            .config('alquiler.emisor.ruc')
+            .$ruc // RUC de la empresa que emite
             .'1' // ambiente: 1 = pruebas, 2 = producción
             .str_replace('-', '', config('alquiler.emisor.serie'))
             .str_pad((string) $numero, 9, '0', STR_PAD_LEFT)
@@ -153,11 +159,12 @@ class ComprobanteService
 
     public function pdf(Comprobante $comprobante): string
     {
-        $comprobante->load(['reserva.cliente', 'reserva.items.equipo', 'reserva.pagos', 'referencia']);
+        $comprobante->load(['empresa', 'reserva.cliente', 'reserva.items.equipo', 'reserva.pagos', 'referencia']);
 
         return Pdf::loadView('pdf.comprobante-electronico', [
             'c' => $comprobante,
             'reserva' => $comprobante->reserva,
+            'empresa' => $comprobante->empresa,
             'qr' => $this->qr(route('comprobantes.verificar', $comprobante->token)),
             'barras' => $this->codigoDeBarras($comprobante->clave_acceso),
             'lineas' => $this->lineas($comprobante),

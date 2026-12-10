@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\EstadoEquipo;
 use App\Services\ImagenEquipoService;
+use App\Support\ReglasEmpresa;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -16,11 +17,11 @@ class EquipoRequest extends FormRequest
         $requerido = $this->isMethod('post') ? 'required' : 'sometimes';
 
         return [
-            'categoria_id' => [$requerido, 'integer', 'exists:categorias,id'],
+            'categoria_id' => [$requerido, 'integer', ReglasEmpresa::existe('categorias')],
             'nombre' => [$requerido, 'string', 'max:120'],
             'marca' => [$requerido, 'string', 'max:60'],
             'modelo' => ['nullable', 'string', 'max:60'],
-            'numero_serie' => [$requerido, 'string', 'max:60', Rule::unique('equipos', 'numero_serie')->ignore($id)],
+            'numero_serie' => [$requerido, 'string', 'max:60', ReglasEmpresa::unico('equipos', 'numero_serie')->ignore($id)],
             'descripcion' => ['nullable', 'string'],
             'tarifa_diaria' => [$requerido, 'numeric', 'min:1', 'max:99999'],
             'monto_deposito' => [$requerido, 'numeric', 'min:0', 'max:99999'],

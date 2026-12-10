@@ -26,7 +26,7 @@ class PantallasWebTest extends TestCase
 
     public function test_un_invitado_es_enviado_al_login(): void
     {
-        $this->get('/dashboard')->assertRedirect('/login');
+        $this->get('/dashboard')->assertRedirect('/e/renta-equipos/login');
         $this->get('/login')->assertOk()->assertSee('Iniciar sesión');
     }
 
@@ -38,7 +38,7 @@ class PantallasWebTest extends TestCase
             ->assertRedirect()->assertSessionHas('error', 'Correo o contraseña incorrectos.');
         $this->assertGuest();
 
-        $this->post('/login', ['email' => 'ana@test.com', 'password' => 'password'])->assertRedirect('/dashboard');
+        $this->post('/login', ['email' => 'ana@test.com', 'password' => 'password'])->assertRedirect('/e/renta-equipos/dashboard');
         $this->assertAuthenticatedAs($usuario);
     }
 
@@ -51,7 +51,7 @@ class PantallasWebTest extends TestCase
         $this->assertCount(4, $botones);
 
         foreach ($botones as [, $correo, $clave]) {
-            $this->post('/login', ['email' => $correo, 'password' => $clave])->assertRedirect('/dashboard');
+            $this->post('/login', ['email' => $correo, 'password' => $clave])->assertRedirect('/e/renta-equipos/dashboard');
             $this->assertAuthenticatedAs(User::where('email', $correo)->firstOrFail());
             $this->post('/logout');
         }
@@ -68,12 +68,12 @@ class PantallasWebTest extends TestCase
     public function test_al_bloquear_a_un_usuario_se_cierra_su_sesion_web(): void
     {
         $usuario = User::factory()->create(['email' => 'c@test.com']);
-        $this->post('/login', ['email' => 'c@test.com', 'password' => 'password'])->assertRedirect('/dashboard');
+        $this->post('/login', ['email' => 'c@test.com', 'password' => 'password'])->assertRedirect('/e/renta-equipos/dashboard');
 
         $usuario->update(['bloqueado' => true]);
         $this->app['auth']->forgetGuards();
 
-        $this->get('/dashboard')->assertRedirect('/login')->assertSessionHas('error');
+        $this->get('/dashboard')->assertRedirect('/e/renta-equipos/login')->assertSessionHas('error');
         $this->assertGuest();
     }
 
@@ -108,14 +108,14 @@ class PantallasWebTest extends TestCase
         $this->post("/reservas/{$reserva->id}/pagar", ['metodo' => 'DEUNA'])->assertSessionHas('ok');
 
         // Otra reserva del mismo equipo en fechas cruzadas vuelve con error
-        $this->from('/reservas/nueva')->post('/reservas', [
+        $this->from('/e/renta-equipos/reservas/nueva')->post('/reservas', [
             'equipos' => [$equipo->id], 'fecha_inicio' => '2027-03-02', 'fecha_fin' => '2027-03-03',
-        ])->assertRedirect('/reservas/nueva')->assertSessionHas('error');
+        ])->assertRedirect('/e/renta-equipos/reservas/nueva')->assertSessionHas('error');
 
         // El empleado entrega, recibe e inspecciona con daño moderado
         $this->actingAs($empleado);
         $this->post("/reservas/{$reserva->id}/entregar")->assertSessionHas('ok');
-        $this->post("/reservas/{$reserva->id}/devolver")->assertRedirect("/reservas/{$reserva->id}/inspeccion");
+        $this->post("/reservas/{$reserva->id}/devolver")->assertRedirect("/e/renta-equipos/reservas/{$reserva->id}/inspeccion");
         $this->get("/reservas/{$reserva->id}/inspeccion")->assertOk()->assertSee('Daño moderado');
         $this->post("/reservas/{$reserva->id}/inspeccion", [
             'inspecciones' => [[
@@ -123,7 +123,7 @@ class PantallasWebTest extends TestCase
                 'severidad' => 'MODERADO',
                 'descripcion' => 'Tapa rota',
             ]],
-        ])->assertRedirect("/reservas/{$reserva->id}");
+        ])->assertRedirect("/e/renta-equipos/reservas/{$reserva->id}");
 
         $reserva->refresh();
         $this->assertSame(EstadoReserva::CERRADA, $reserva->estado);
@@ -172,7 +172,7 @@ class PantallasWebTest extends TestCase
 
         $this->actingAs(User::factory()->admin()->create());
         $this->get("/admin/equipos/{$equipo->id}/editar")->assertOk()->assertSee($equipo->numero_serie)->assertSee('value="80.00"', false);
-        $this->put("/admin/equipos/{$equipo->id}", $datos)->assertRedirect('/admin/equipos')->assertSessionHas('ok');
+        $this->put("/admin/equipos/{$equipo->id}", $datos)->assertRedirect('/e/renta-equipos/admin/equipos')->assertSessionHas('ok');
 
         $this->assertSame('Cámara editada', $equipo->fresh()->nombre);
         $this->assertSame('95.50', $equipo->fresh()->tarifa_diaria);
@@ -252,12 +252,12 @@ class PantallasWebTest extends TestCase
         User::factory()->admin()->create(['email' => 'adm@test.com']);
         $url = route('reservas.create', ['equipos' => [$equipo->id]]);
 
-        $this->get($url)->assertRedirect('/login');
+        $this->get($url)->assertRedirect('/e/renta-equipos/login');
         $this->post('/login', ['email' => 'cli@test.com', 'password' => 'password'])->assertRedirect($url);
         $this->post('/logout');
 
-        $this->get($url)->assertRedirect('/login');
-        $this->post('/login', ['email' => 'adm@test.com', 'password' => 'password'])->assertRedirect('/dashboard');
+        $this->get($url)->assertRedirect('/e/renta-equipos/login');
+        $this->post('/login', ['email' => 'adm@test.com', 'password' => 'password'])->assertRedirect('/e/renta-equipos/dashboard');
     }
 
     public function test_el_dashboard_del_admin_muestra_los_ingresos_por_mes(): void
@@ -305,7 +305,7 @@ class PantallasWebTest extends TestCase
         $reserva = Reserva::firstOrFail();
         $url = "/reservas/{$reserva->id}/comprobante";
 
-        $this->get($url)->assertRedirect("/reservas/{$reserva->id}")->assertSessionHas('error');
+        $this->get($url)->assertRedirect("/e/renta-equipos/reservas/{$reserva->id}")->assertSessionHas('error');
         $this->get("/reservas/{$reserva->id}")->assertDontSee('Descargar resumen');
 
         $this->post("/reservas/{$reserva->id}/pagar", ['metodo' => 'DEUNA', 'referencia' => 'OP-123']);
@@ -393,7 +393,7 @@ class PantallasWebTest extends TestCase
         $this->get('/dashboard')->assertSee('Tienes 3 tareas pendientes')->assertSee('2 días de atraso');
 
         $entrega = Reserva::where('estado', EstadoReserva::CONFIRMADA)->firstOrFail();
-        $this->from('/dashboard')->post("/reservas/{$entrega->id}/entregar")->assertRedirect('/dashboard')->assertSessionHas('ok');
+        $this->from('/e/renta-equipos/dashboard')->post("/reservas/{$entrega->id}/entregar")->assertRedirect('/e/renta-equipos/dashboard')->assertSessionHas('ok');
         $this->assertSame([0, 1, 1], $totales());
 
         // Las dos reservas en curso aparecen en la agenda el día que vencen

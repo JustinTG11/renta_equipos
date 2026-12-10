@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Models\Comprobante;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -15,7 +16,13 @@ class ComprobanteEmitido extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: "Tu {$this->nombre()} {$this->comprobante->codigo()} - RentaEquipos");
+        $empresa = $this->comprobante->empresa;
+
+        // RF-49: el correo sale con el nombre de la empresa que emitió el comprobante.
+        return new Envelope(
+            from: new Address((string) config('mail.from.address'), $empresa->nombre),
+            subject: "Tu {$this->nombre()} {$this->comprobante->codigo()} - {$empresa->nombre}",
+        );
     }
 
     public function content(): Content
@@ -23,6 +30,7 @@ class ComprobanteEmitido extends Mailable
         return new Content(view: 'correos.comprobante', with: [
             'c' => $this->comprobante,
             'reserva' => $this->comprobante->reserva,
+            'empresa' => $this->comprobante->empresa,
             'nombre' => $this->nombre(),
         ]);
     }

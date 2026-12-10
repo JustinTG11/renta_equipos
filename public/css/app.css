@@ -65,6 +65,8 @@ small, .suave { color: var(--texto-suave); }
 .marca:hover { text-decoration: none; }
 .marca-simbolo { flex-shrink: 0; border-radius: 10px; box-shadow: 0 6px 18px rgba(193, 60, 255, .45); }
 .marca-nombre { display: block; }
+.marca-iniciales { flex-shrink: 0; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; color: #fff; font-size: 15px; font-weight: 800; letter-spacing: .02em; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); }
+.marca-texto { display: block; font-size: 1.15rem; font-weight: 800; line-height: 1.15; color: #fff; }
 .marca small { display: block; margin-top: 2px; font-size: 11px; font-weight: 500; color: #a89ee8; letter-spacing: .04em; }
 
 .menu-titulo { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: #8d83c9; padding: 0 12px; margin-bottom: 6px; }
@@ -540,6 +542,7 @@ main.pub-main > * + * { margin-top: 0; }
 .pub-pie p { margin: 4px 0 0; }
 .pub-pie strong, .pub-pie a { color: #fff; }
 .pub-pie a { text-decoration: underline; }
+.pub-pie .marca { padding: 0; text-decoration: none; }
 
 .equipo-enlace { color: var(--texto); }
 .equipo-fila { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: auto; padding-top: 12px; }
@@ -744,3 +747,16 @@ form:has([value="RUC"]:checked) .datos-factura { display: block; }
     .agenda li { min-height: 0; }
     .agenda li.libre { flex-direction: row; justify-content: space-between; }
 }
+
+/* ---------- Plataforma (varias empresas) ---------- */
+main.pub-main.plataforma { min-height: calc(100vh - 160px); padding: 40px 0 64px; }
+.plataforma-cuenta { margin-left: auto; align-items: center; }
+@media (max-width: 480px) {
+    .pagina-plataforma .pub-cabecera .pub-ancho { flex-wrap: wrap; gap: 10px; padding-block: 12px; }
+    .pagina-plataforma .marca-nombre { width: 112px; height: auto; }
+}
+.plataforma-cabecera { margin-bottom: 24px; }
+.plataforma-cabecera h1 { margin: 0 0 6px; font-size: clamp(1.5rem, 3vw, 2rem); }
+.empresa-carta .marca { margin-bottom: 12px; padding: 10px 12px; background: #1b1446; border-radius: 12px; }
+.empresa-carta p { margin: 6px 0; }
+.plataforma-login { max-width: 440px; margin: 0 auto; }

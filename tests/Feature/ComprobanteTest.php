@@ -96,7 +96,7 @@ class ComprobanteTest extends TestCase
         $this->assertSame(EstadoCorreo::FALLIDO, $c->correo_estado);
 
         config(['mail.default' => 'array']);
-        $this->post("/comprobantes/{$c->id}/enviar")->assertRedirect("/reservas/{$reserva->id}")->assertSessionHas('ok');
+        $this->post("/comprobantes/{$c->id}/enviar")->assertRedirect("/e/renta-equipos/reservas/{$reserva->id}")->assertSessionHas('ok');
         $this->assertSame(EstadoCorreo::ENVIADO, $c->fresh()->correo_estado);
     }
 

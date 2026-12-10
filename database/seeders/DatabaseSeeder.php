@@ -4,8 +4,10 @@ namespace Database\Seeders;
 
 use App\Enums\RolUsuario;
 use App\Models\Categoria;
+use App\Models\Empresa;
 use App\Models\Equipo;
 use App\Models\User;
+use App\Support\EmpresaActual;
 use Illuminate\Database\Seeder;
 
 /**
@@ -13,14 +15,24 @@ use Illuminate\Database\Seeder;
  */
 class DatabaseSeeder extends Seeder
 {
-    public function run(): void
+    public function run(EmpresaActual $actual): void
     {
-        // Si ya hay datos (por ejemplo, al reiniciar el contenedor), no se vuelve a sembrar.
-        if (User::exists()) {
-            $this->command?->info('La base de datos ya tiene datos; se omite el seeder.');
+        // La empresa principal la crea la migración de empresas
+        $principal = Empresa::where('slug', Empresa::PRINCIPAL)->firstOrFail();
 
-            return;
+        // Si ya hay datos (por ejemplo, al reiniciar el contenedor), no se vuelve a sembrar.
+        if ($principal->usuarios()->exists()) {
+            $this->command?->info('La empresa principal ya tiene datos; se omite su seeder.');
+        } else {
+            $actual->durante($principal, fn () => $this->sembrarPrincipal());
         }
+
+        // Superadministrador y segunda empresa de ejemplo (solo crea lo que falta)
+        $this->call(PlataformaSeeder::class);
+    }
+
+    private function sembrarPrincipal(): void
+    {
 
         // Cédulas ficticias: en Ecuador no existe la provincia 99
         User::create(['name' => 'Ana Administradora', 'cedula' => '9900000001', 'email' => 'admin@renta.test', 'password' => 'password', 'rol' => RolUsuario::ADMIN]);
