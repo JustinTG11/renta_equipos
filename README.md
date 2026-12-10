@@ -156,7 +156,7 @@ CREATE DATABASE renta_equipos_test;
 php artisan test
 ```
 
-Son 73 pruebas. Las 25 de la API (`tests/Feature/FlujoAlquilerTest.php`) cubren: cálculo de precio y descuento, doble reserva, reservas consecutivas, expiración, cancelación con y sin penalidad, el flujo completo con multa y daños, deuda y bloqueo, máquina de estados, equipos sin devolver o en mantenimiento, ingresos con cancelaciones, ranking de equipos, permisos por rol y registro de equipos. Las 24 de las pantallas (`tests/Feature/PantallasWebTest.php`) cubren: login, usuario bloqueado, cierre de sesión al bloquear, menús por rol, permisos, el flujo completo con formularios, la edición de equipos, el total en vivo, el comprobante en PDF, la página de inicio, el calendario de cada equipo, los ingresos por mes y el seeder de demostración. Las 9 de comprobantes (`tests/Feature/ComprobanteTest.php`) cubren: factura con cédula y con RUC, nota de crédito, IVA, numeración, clave de acceso, correo enviado, fallido y simulado, permisos y verificación con QR. Las 4 de fotos (`tests/Feature/ImagenEquipoTest.php`) cubren: subir, reemplazar y quitar por la API, solo imágenes y solo el admin, subida desde la web y la carga en bloque. Las 11 de multiempresa (`tests/Feature/MultitenantTest.php`) cubren: catálogos separados, token y sesión que no sirven en otra empresa, reservas ajenas que dan 404, el mismo correo en dos empresas, categorías y equipos ajenos rechazados, numeración y RUC por empresa, el panel del superadministrador, empresas suspendidas, las direcciones antiguas y las tareas automáticas para todas las empresas.
+Son 75 pruebas. Las 25 de la API (`tests/Feature/FlujoAlquilerTest.php`) cubren: cálculo de precio y descuento, doble reserva, reservas consecutivas, expiración, cancelación con y sin penalidad, el flujo completo con multa y daños, deuda y bloqueo, máquina de estados, equipos sin devolver o en mantenimiento, ingresos con cancelaciones, ranking de equipos, permisos por rol y registro de equipos. Las 24 de las pantallas (`tests/Feature/PantallasWebTest.php`) cubren: login, usuario bloqueado, cierre de sesión al bloquear, menús por rol, permisos, el flujo completo con formularios, la edición de equipos, el total en vivo, el comprobante en PDF, la página de inicio, el calendario de cada equipo, los ingresos por mes y el seeder de demostración. Las 9 de comprobantes (`tests/Feature/ComprobanteTest.php`) cubren: factura con cédula y con RUC, nota de crédito, IVA, numeración, clave de acceso, correo enviado, fallido y simulado, permisos y verificación con QR. Las 4 de fotos (`tests/Feature/ImagenEquipoTest.php`) cubren: subir, reemplazar y quitar por la API, solo imágenes y solo el admin, subida desde la web y la carga en bloque. Las 11 de multiempresa (`tests/Feature/MultitenantTest.php`) cubren: catálogos separados, token y sesión que no sirven en otra empresa, reservas ajenas que dan 404, el mismo correo en dos empresas, categorías y equipos ajenos rechazados, numeración y RUC por empresa, el panel del superadministrador, empresas suspendidas, las direcciones antiguas y las tareas automáticas para todas las empresas. Las 2 de PWA (`tests/Feature/PwaTest.php`) revisan el manifiesto de cada empresa y que las páginas registren el service worker.
 
 ---
 
@@ -362,3 +362,16 @@ Varias empresas de alquiler comparten la aplicación y la base de datos, pero ca
 5. Las tareas programadas (`reservas:expirar`, etc.) no pasan por una dirección, así que atienden a todas las empresas. Los correos usan los datos y el enlace de la empresa de cada reserva.
 
 Las direcciones de antes (`/login`, `/reservas/15`...) redirigen a la empresa principal, así que los enlaces de los correos ya enviados siguen funcionando. La migración `2026_12_09_100000_crear_empresas_multitenant` crea la empresa principal **RentaEquipos** y le asigna todos los datos existentes, sin borrar nada.
+
+## 11. Aplicación instalable (PWA)
+
+La página se puede instalar como aplicación en el celular (Android: menú ⋮ → *Instalar aplicación*; iPhone: Compartir → *Agregar a inicio*) o en la computadora (ícono de instalar en la barra de direcciones de Chrome o Edge). En el menú del panel aparece el botón **Instalar app** cuando el navegador lo permite.
+
+| Archivo | Qué hace |
+|---|---|
+| `/e/{empresa}/manifest.webmanifest` (`Web\ManifestController`) | Nombre, íconos y colores de la aplicación. Cada empresa tiene el suyo: se instala con su nombre y abre en `/e/{empresa}/dashboard` |
+| `public/sw.js` | Service worker: guarda en el dispositivo los estilos, logos y fotos para que carguen rápido. Las páginas siempre se piden al servidor, así que los datos están al día y nada privado queda guardado |
+| `public/offline.html` | Aviso que se muestra si no hay internet |
+| `public/img/marca/icono-*.png` | Íconos de 192 y 512 px, y el *maskable* para Android |
+
+La instalación necesita HTTPS (Railway ya lo tiene) o `localhost`.

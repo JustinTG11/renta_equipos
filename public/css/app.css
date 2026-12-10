@@ -78,6 +78,10 @@ small, .suave { color: var(--texto-suave); }
     transition: background .15s, color .15s;
 }
 .menu-links a:hover { background: rgba(255, 255, 255, .08); color: #fff; text-decoration: none; }
+.menu-instalar { display: flex; align-items: center; gap: 10px; width: 100%; margin: 12px 0 0; padding: 10px 14px; border: 1px dashed rgba(255, 255, 255, .3); border-radius: 12px; background: none; color: #d9d4ff; font: inherit; font-weight: 600; cursor: pointer; }
+.menu-instalar:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.menu-instalar svg { transform: rotate(90deg); }
+[data-instalar][hidden] { display: none !important; }
 .menu-links a.activo { background: rgba(255, 255, 255, .14); color: #fff; box-shadow: inset 3px 0 0 #ff7ac6; }
 .menu-links a.activo .icono { color: #ff9ad5; }
 
@@ -760,3 +764,4 @@ main.pub-main.plataforma { min-height: calc(100vh - 160px); padding: 40px 0 64px
 .empresa-carta .marca { margin-bottom: 12px; padding: 10px 12px; background: #1b1446; border-radius: 12px; }
 .empresa-carta p { margin: 6px 0; }
 .plataforma-login { max-width: 440px; margin: 0 auto; }
+@media (max-width: 600px) { .pub-cuenta [data-instalar] { display: none !important; } }

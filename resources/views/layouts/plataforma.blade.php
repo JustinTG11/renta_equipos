@@ -15,6 +15,7 @@
         <div class="pub-ancho">
             <x-marca :ruta="route('plataforma.inicio')" :empresa="null" />
             <div class="pub-cuenta plataforma-cuenta">
+                <button type="button" class="boton chico secundario" data-instalar hidden>Instalar app</button>
                 @if (auth()->user()?->rol === \App\Enums\RolUsuario::SUPERADMIN)
                     <a href="{{ route('plataforma.panel') }}" class="boton chico secundario">Panel</a>
                     <form method="POST" action="{{ route('plataforma.logout') }}">

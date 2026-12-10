@@ -32,6 +32,8 @@
                 @endif
             </nav>
 
+            <button type="button" class="menu-instalar" data-instalar hidden><x-icono nombre="flecha" /> Instalar app</button>
+
             <div class="tarjeta-usuario">
                 <x-avatar :usuario="$u" />
                 <div class="datos-usuario">

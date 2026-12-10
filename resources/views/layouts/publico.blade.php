@@ -20,6 +20,7 @@
                 <a href="{{ route('inicio') }}#preguntas">Preguntas</a>
             </nav>
             <div class="pub-cuenta">
+                <button type="button" class="boton chico secundario" data-instalar hidden>Instalar app</button>
                 @auth
                     <a href="{{ route('dashboard') }}" class="boton chico">Ir a mi panel</a>
                 @else

@@ -123,6 +123,7 @@ Prioridad: **Alta** = imprescindible, **Media** = importante, **Baja** = deseabl
 | RF-48 | Cada empresa debe ver solo sus datos: usuarios, categorías, equipos, reservas, pagos, comprobantes y reportes. Una sesión o un token de una empresa no sirve en otra, y una reserva o un equipo de otra empresa responde 404. | Sistema | Alta |
 | RF-49 | Cada empresa factura con su propio RUC y nombre, con su propia numeración (cada una empieza en `001-001-000000001`). El PDF, el correo y la página de verificación muestran a la empresa que emitió. | Sistema | Media |
 | RF-50 | Un superadministrador de la plataforma, que no pertenece a ninguna empresa, debe poder ver las empresas con sus totales, crear una empresa con su primer administrador y suspender o activar una empresa. Una empresa suspendida no se puede abrir. | Superadmin | Media |
+| RF-51 | La página debe poder instalarse como aplicación (PWA) en el celular o la computadora. Cada empresa se instala con su propio nombre y abre directo en su panel. Sin conexión se muestra un aviso en lugar de un error del navegador; las páginas con datos de la cuenta no se guardan en el dispositivo. | Todos | Baja |
 
 ---
 
@@ -281,4 +282,5 @@ Juan alquila una cámara Sony (tarifa $ 80 por día, depósito $ 500, valor de r
 | RF-43 | `Web\ReservaController@comprobante`, `resources/views/pdf/comprobante.blade.php` (librería `barryvdh/laravel-dompdf`) | `test_el_comprobante_en_pdf_…`, `test_el_comprobante_muestra_la_liquidacion_…` |
 | RF-10, RF-44 | `Web\EquipoController` (ficha y calendario), `Web\InicioController`, `Equipo::rangosOcupados` | `test_la_ficha_del_equipo_…`, `test_la_pagina_de_inicio_…` |
 | RF-45, RF-46, RN-14 | `ComprobanteService`, `App\Mail\ComprobanteEmitido`, `Web\ComprobanteController`, comando `comprobantes:emitir-faltantes` | `tests/Feature/ComprobanteTest.php` (9 pruebas) |
+| RF-51 | `Web\ManifestController`, `public/sw.js`, `public/offline.html`, `resources/views/partials/iconos-pestana.blade.php` | `tests/Feature/PwaTest.php` (2 pruebas) |
 | RF-47 a RF-50, RN-15, RNF-21 | `IdentificarEmpresa` (middleware), `App\Support\EmpresaActual`, `App\Models\Concerns\PerteneceAEmpresa` (global scope), `App\Support\ReglasEmpresa`, `Web\PlataformaController`, migración `crear_empresas_multitenant` | `tests/Feature/MultitenantTest.php` (11 pruebas) |

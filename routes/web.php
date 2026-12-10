@@ -7,6 +7,7 @@ use App\Http\Controllers\Web\ComprobanteController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\EquipoController;
 use App\Http\Controllers\Web\InicioController;
+use App\Http\Controllers\Web\ManifestController;
 use App\Http\Controllers\Web\OperacionController;
 use App\Http\Controllers\Web\PlataformaController;
 use App\Http\Controllers\Web\ReservaController;
@@ -25,6 +26,7 @@ use Illuminate\Support\Facades\Route;
 // Plataforma (sin empresa)
 // =====================================================================
 Route::get('/', [PlataformaController::class, 'inicio'])->name('plataforma.inicio');
+Route::get('manifest.webmanifest', ManifestController::class)->name('plataforma.manifest'); // RF-51
 Route::get('verificar/{comprobante:token}', [ComprobanteController::class, 'verificar'])->whereUuid('comprobante')->middleware('throttle:30,1')->name('comprobantes.verificar');
 
 Route::prefix('plataforma')->name('plataforma.')->group(function () {
@@ -59,6 +61,7 @@ Route::prefix('e/{empresa}')->where(['empresa' => '[a-z0-9-]+'])->group(function
 
     // ---------- Públicas ----------
     Route::get('/', InicioController::class)->name('inicio');
+    Route::get('manifest.webmanifest', ManifestController::class)->name('manifest'); // RF-51: PWA de la empresa
     Route::get('equipos/{equipo}', [EquipoController::class, 'show'])->whereNumber('equipo')->name('equipos.show');
 
     // ---------- Invitados ----------
