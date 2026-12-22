@@ -41,3 +41,22 @@ Medido el 2026-12-22 con Docker 29.9.2 y Docker Compose v5.6.1 en Windows 11.
 
 Nota sobre la prueba de reinicio: `docker kill` y `docker stop` cuentan como parada manual, y con `unless-stopped` Docker **no** reinicia el contenedor (comprobado: `Status=exited`, `RestartCount=0`). Para simular una caída real se mata el proceso principal desde fuera del contenedor, como haría el sistema por falta de memoria (OOM):
 `docker run --rm --pid=host alpine kill -9 $(docker inspect -f '{{.State.Pid}}' <contenedor>)`
+
+## Prueba previa desde un clon limpio (máquina del autor)
+
+Hecha el 2026-12-22 en la misma máquina del autor, así que **no reemplaza** la validación en máquina ajena (Sección B, la hace el revisor). Se clonó la rama `u4-t1-endurecimiento` (commit `8465aa7`) en una carpeta nueva y se siguieron solo los pasos del README:
+1. `cp .env.example .env`
+2. `docker compose build --no-cache`
+3. `docker compose up -d --build`
+
+| Comprobación | Resultado |
+|---|---|
+| Arranque | Los 5 servicios en `healthy` sin editar código ni `.env` |
+| Usuario | `appuser uid=10001` en app, worker y scheduler |
+| Migraciones | Todas en `Ran` |
+| Logs | 0 líneas con error, excepción o permiso denegado |
+| E2E (`scripts/e2e.php`) | 11 OK: `/up`, login Sanctum, token rechazado en otra empresa (401), `POST /reservas` (201), pago, Job `EnviarComprobante` procesado por el worker, `PUT /reservas/{id}/estado` → EN_CURSO y DEVUELTA (200), cliente sin permiso (403), transición inválida (409) |
+| Persistencia | Tras `docker compose down` (0 contenedores) y `up -d`: la reserva sigue en estado DEVUELTA y su comprobante sigue registrado |
+| Puertos | `localhost:6379` rechaza la conexión; `db` sin mapeo de puertos |
+| Reinicio | `kill -9` del worker: `RestartCount` 0 → 1 y vuelve a `healthy` |
+| Consumo (`docker compose stats`) | app 71,7 MiB · worker 31,7 MiB · scheduler 30,4 MiB · db 23,6 MiB · redis 5,5 MiB |

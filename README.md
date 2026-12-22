@@ -93,7 +93,7 @@ hostname; whoami                                   # máquina y usuario del revi
 docker --version; docker compose version
 
 # 1-2. Estructura, secretos y despliegue
-git ls-files | grep -i env                         # solo .env.example
+git ls-files | grep -E '(^|/)\.env'               # solo .env.example (PowerShell: git ls-files | Select-String '\.env')
 docker compose ps                                  # los 5 servicios en (healthy); solo app publica 0.0.0.0:8000
 docker compose logs -f                             # arranque sin errores (Ctrl+C para salir)
 
