@@ -35,4 +35,9 @@ Medido el 2026-12-22 con Docker 29.9.2 y Docker Compose v5.6.1 en Windows 11.
 | Puerto 6379 en el host | No había Redis | Cerrado: solo `expose: 6379`; `localhost:6379` rechaza la conexión. Dentro de la red exige contraseña (`NOAUTH`) |
 | Acceso interno por DNS | (no aplica) | Desde `app`: PostgreSQL 16.16 en `db:5432` y Redis `PING` en `redis:6379`. Un contenedor fuera de la red `backend` no resuelve `db` |
 | Modo de la app | `local`, depuración activada | `production`, depuración desactivada; cola y caché en Redis |
-| Healthchecks | BD y API | PENDIENTE (Fase 4) |
+| Healthchecks | BD y API | Los 5 servicios: `pg_isready` (db), `redis-cli ping` (redis), `GET /up` (app) y `docker/healthcheck.php` (worker y scheduler: Redis y PostgreSQL). Con Redis detenido el worker pasa a `unhealthy` y vuelve a `healthy` al regresar Redis |
+| Orden de arranque | La API dependía solo de la BD | `app` y `worker` dependen de `db` y `redis` con `service_healthy`; `scheduler` además de `app`. Tras `down`/`up`: db y redis → app y worker → scheduler |
+| Reinicio automático | `unless-stopped` sin probar | `unless-stopped` en los 5 servicios. Caída abrupta (`kill -9` del proceso principal): worker, app y db se reinician solos (`RestartCount` 0 → 1) y vuelven a `healthy`; la API responde 200 tras reiniciar PostgreSQL |
+
+Nota sobre la prueba de reinicio: `docker kill` y `docker stop` cuentan como parada manual, y con `unless-stopped` Docker **no** reinicia el contenedor (comprobado: `Status=exited`, `RestartCount=0`). Para simular una caída real se mata el proceso principal desde fuera del contenedor, como haría el sistema por falta de memoria (OOM):
+`docker run --rm --pid=host alpine kill -9 $(docker inspect -f '{{.State.Pid}}' <contenedor>)`

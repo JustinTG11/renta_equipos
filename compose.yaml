@@ -108,13 +108,30 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    # Sin puerto HTTP: la sonda comprueba que el worker llega a Redis (su cola) y a PostgreSQL
+    healthcheck:
+      test: ["CMD", "php", "docker/healthcheck.php", "redis", "db"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 
   scheduler:
     <<: *app
     command: ["php", "artisan", "schedule:work"]
     depends_on:
-      app:
+      db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+      app:
+        condition: service_healthy   # espera a que la API termine las migraciones
+    healthcheck:
+      test: ["CMD", "php", "docker/healthcheck.php", "db", "redis"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 
 networks:
   backend:
