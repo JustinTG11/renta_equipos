@@ -1,0 +1,32 @@
+# Perfil de DESARROLLO (no se usa para entregar ni desplegar).
+# Se combina con el perfil endurecido:
+#   docker compose -f compose.yaml -f compose.dev.yaml up -d --build
+#
+# Aquí sí se permiten bind mounts: el código del equipo se monta en el contenedor
+# y los cambios se ven sin reconstruir la imagen (hot-reload).
+
+x-dev-app: &dev-app
+  environment:
+    APP_ENV: local
+    APP_DEBUG: "true"
+  volumes:
+    - .:/var/www                 # código fuente del equipo (bind mount)
+    - /var/www/vendor            # conserva el vendor/ de la imagen
+    - /var/www/bootstrap/cache   # y su lista de paquetes (la del equipo puede estar desactualizada)
+    - fotos:/var/www/storage/app/public
+    - claves:/var/www/storage/claves
+
+services:
+  db:
+    volumes:
+      # Crea la base renta_equipos_test para "php artisan test" (solo la primera vez que nace el volumen)
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+  app:
+    <<: *dev-app
+
+  worker:
+    <<: *dev-app
+
+  scheduler:
+    <<: *dev-app

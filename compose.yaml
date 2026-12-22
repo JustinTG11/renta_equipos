@@ -1,0 +1,122 @@
+# RentaEquipos: perfil endurecido (U4 T1)
+#
+# Levantar:        cp .env.example .env   y luego   docker compose up -d --build
+# API:             http://localhost:8000/api/e/renta-equipos/...
+# Estado:          docker compose ps
+# Logs del worker: docker compose logs -f worker
+# Apagar:          docker compose down     (los datos quedan en los volúmenes con nombre)
+#
+# Desarrollo con recarga de código: docker compose -f compose.yaml -f compose.dev.yaml up -d --build
+
+# Plantilla común de la API, el worker y el scheduler (misma imagen, distinto comando)
+x-app: &app
+  build:
+    context: .
+  image: renta-equipos-api:endurecida
+  restart: unless-stopped
+  # Secretos y configuración: solo desde .env (no está en Git; se crea copiando .env.example)
+  env_file:
+    - path: .env
+      required: true
+  environment: &app-env
+    # Perfil endurecido: nunca en modo depuración, aunque .env diga otra cosa
+    APP_ENV: production
+    APP_DEBUG: "false"
+    # Topología de la red interna: se llega a cada servicio por su nombre DNS (no son secretos)
+    DB_CONNECTION: pgsql
+    DB_HOST: db
+    DB_PORT: "5432"
+    REDIS_CLIENT: phpredis
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
+    QUEUE_CONNECTION: redis
+    CACHE_STORE: redis
+  volumes:
+    - fotos:/var/www/storage/app/public   # fotos subidas de los equipos
+    - claves:/var/www/storage/claves      # APP_KEY generada si .env no la trae
+  networks:
+    - backend
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    # Solo recibe sus tres variables (no todo el .env): mínimo privilegio
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:?Falta DB_DATABASE en .env}
+      POSTGRES_USER: ${DB_USERNAME:?Falta DB_USERNAME en .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
+    ports:
+      - "5434:5432"   # TEMPORAL: se elimina en la Fase 3 (cierre de puertos)
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - backend
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Falta REDIS_PASSWORD en .env}
+    # Contraseña obligatoria y persistencia en disco (AOF) dentro del volumen redis_data
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - backend
+
+  app:
+    <<: *app
+    environment:
+      <<: *app-env
+      RUN_MIGRATIONS: "true"
+      PHP_CLI_SERVER_WORKERS: "4"
+    ports:
+      - "8000:8000"   # único punto de entrada publicado al host
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://localhost:8000/up') ? 0 : 1);"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  worker:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "redis", "--tries=3", "--backoff=10", "--sleep=3", "--max-time=3600"]
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+networks:
+  backend:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  fotos:
+  claves:
