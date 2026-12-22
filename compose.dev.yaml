@@ -6,6 +6,11 @@
 # y los cambios se ven sin reconstruir la imagen (hot-reload).
 
 x-dev-app: &dev-app
+  # Etapa "desarrollo" del Dockerfile: incluye PHPUnit y demás dependencias de desarrollo
+  build:
+    context: .
+    target: desarrollo
+  image: renta-equipos-api:desarrollo
   environment:
     APP_ENV: local
     APP_DEBUG: "true"

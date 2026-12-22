@@ -4,6 +4,7 @@ set -e
 
 # 1. Valores por defecto para lo que no venga en las variables de entorno.
 #    Las variables reales (env_file en Docker Compose, Variables en Railway) siempre tienen prioridad.
+#    En la imagen final este .env ya viene creado desde .env.example (el código es de solo lectura).
 if [ ! -f .env ]; then
     cp .env.example .env
 fi
@@ -26,7 +27,10 @@ if [ -z "${APP_KEY:-}" ]; then
 fi
 
 # 3. Enlace public/storage → storage/app/public (para ver las fotos de los equipos)
-php artisan storage:link --force --no-interaction >/dev/null 2>&1 || true
+#    En la imagen final ya existe; aquí solo se crea si falta (perfil de desarrollo)
+if [ ! -e public/storage ]; then
+    php artisan storage:link --no-interaction >/dev/null 2>&1 || true
+fi
 
 # 4. Migraciones, datos de prueba y fotos nuevas de database/seeders/imagenes (solo en "app")
 if [ "${RUN_MIGRATIONS:-false}" = "true" ]; then

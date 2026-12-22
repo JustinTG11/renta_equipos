@@ -27,8 +27,10 @@ Medido el 2026-12-22 con Docker 29.9.2 y Docker Compose v5.6.1 en Windows 11.
 | Secretos en Git | Sí (H1) | No: `git ls-files` solo muestra `.env.example`; las claves llegan por `env_file` |
 | Red | Por defecto | `renta-equipos_backend` (bridge) con db, redis, app, worker y scheduler; `db` y `redis` se resuelven por DNS |
 | Volúmenes con nombre | `pgdata`, `fotos` | `postgres_data`, `redis_data`, `fotos`, `claves` |
-| Tamaño de imagen | 991 MB | PENDIENTE (Fase 2) |
-| Usuario de los procesos | root | PENDIENTE (Fase 2) |
+| Tamaño de imagen | 991 MB (246 MB de contenido), una etapa Debian | **232 MB** (50,2 MB de contenido), tres etapas sobre Alpine: **−76,6 %** |
+| Usuario de los procesos | root (`uid=0`) | `appuser` (`uid=10001 gid=10001`) en app, worker y scheduler |
+| Dependencias de desarrollo y herramientas | phpunit, mockery, faker, git, composer y compiladores | Ninguna en la imagen final (`composer install --no-dev`); solo existen en la etapa builder |
+| Permisos de escritura | Todo el código (root) | Solo `storage/` y `bootstrap/cache/`; el código es de solo lectura para `appuser` |
 | Puerto 5432 en el host | Abierto (5434) | PENDIENTE (Fase 3) |
 | Puerto 6379 en el host | No había Redis | PENDIENTE (Fase 3) |
 | Modo de la app | `local`, depuración activada | `production`, depuración desactivada; cola y caché en Redis |
