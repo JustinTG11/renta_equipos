@@ -31,7 +31,8 @@ Medido el 2026-12-22 con Docker 29.9.2 y Docker Compose v5.6.1 en Windows 11.
 | Usuario de los procesos | root (`uid=0`) | `appuser` (`uid=10001 gid=10001`) en app, worker y scheduler |
 | Dependencias de desarrollo y herramientas | phpunit, mockery, faker, git, composer y compiladores | Ninguna en la imagen final (`composer install --no-dev`); solo existen en la etapa builder |
 | Permisos de escritura | Todo el código (root) | Solo `storage/` y `bootstrap/cache/`; el código es de solo lectura para `appuser` |
-| Puerto 5432 en el host | Abierto (5434) | PENDIENTE (Fase 3) |
-| Puerto 6379 en el host | No había Redis | PENDIENTE (Fase 3) |
+| Puerto 5432 en el host | Abierto (`0.0.0.0:5434->5432`) | Cerrado: sin `ports:` (solo `expose: 5432`); `localhost:5434` rechaza la conexión. El 5432 del host es un PostgreSQL 19 nativo de Windows, ajeno a Docker |
+| Puerto 6379 en el host | No había Redis | Cerrado: solo `expose: 6379`; `localhost:6379` rechaza la conexión. Dentro de la red exige contraseña (`NOAUTH`) |
+| Acceso interno por DNS | (no aplica) | Desde `app`: PostgreSQL 16.16 en `db:5432` y Redis `PING` en `redis:6379`. Un contenedor fuera de la red `backend` no resuelve `db` |
 | Modo de la app | `local`, depuración activada | `production`, depuración desactivada; cola y caché en Redis |
 | Healthchecks | BD y API | PENDIENTE (Fase 4) |

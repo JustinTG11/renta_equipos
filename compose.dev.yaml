@@ -23,6 +23,9 @@ x-dev-app: &dev-app
 
 services:
   db:
+    # Solo en desarrollo y solo en la propia PC (127.0.0.1): para pgAdmin o DBeaver en localhost:5434
+    ports:
+      - "127.0.0.1:5434:5432"
     volumes:
       # Crea la base renta_equipos_test para "php artisan test" (solo la primera vez que nace el volumen)
       - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
