@@ -12,46 +12,140 @@ Es **multiempresa (SaaS multitenant)**: varias empresas de alquiler usan la mism
 
 ## 1. Ejecutar con Docker (recomendado)
 
-Solo necesitas tener instalado [Docker Desktop](https://www.docker.com/products/docker-desktop/). No hace falta PHP, Composer ni PostgreSQL.
+Solo necesitas [Docker Desktop](https://www.docker.com/products/docker-desktop/) (o Docker Engine con el plugin Compose v2). No hace falta PHP, Composer ni PostgreSQL.
 
+### 1.1 Despliegue en una máquina limpia (pasos para el revisor)
+
+**Linux, macOS o Git Bash:**
 ```bash
-git clone <url-del-repositorio>
-cd renta-equipos
+git clone https://github.com/JustinTG11/renta_equipos.git
+cd renta_equipos
+git switch u4-t1-endurecimiento    # rama de la actividad U4 T1 (mientras no se fusione en main)
+cp .env.example .env
 docker compose up -d --build
 ```
 
-La primera vez tarda unos minutos. Al terminar:
+**PowerShell (Windows):**
+```powershell
+git clone https://github.com/JustinTG11/renta_equipos.git
+cd renta_equipos
+git switch u4-t1-endurecimiento
+Copy-Item .env.example .env
+docker compose up -d --build
+```
+
+No hay que editar código ni el `.env`. La primera vez tarda unos minutos. Al arrancar se crea la base de datos, se ejecutan las migraciones, se cargan los datos de demostración y se genera la `APP_KEY` (se guarda en el volumen `claves`).
 
 - **Plataforma:** http://localhost:8000 (lista de empresas)
-- **Pantallas web de la empresa principal:** http://localhost:8000/e/renta-equipos (inicia sesión con los usuarios de prueba de abajo)
-- **API:** http://localhost:8000/api/e/renta-equipos (prueba con http://localhost:8000/api/e/renta-equipos/equipos)
-- La base de datos se crea, se migra y se cargan los datos de prueba **automáticamente**.
-- El servicio `scheduler` ejecuta las tareas automáticas (expiración, retrasos y recordatorios).
+- **Pantallas web:** http://localhost:8000/e/renta-equipos (usuarios de prueba en la [sección 2](#2-pantallas-web))
+- **API:** http://localhost:8000/api/e/renta-equipos (por ejemplo `/api/e/renta-equipos/equipos`)
 
-| Servicio | Qué es | Puerto |
-|---|---|---|
-| `app` | API Laravel | 8000 |
-| `db` | PostgreSQL 16 (usuario `renta`, contraseña `renta`) | 5434 (para pgAdmin o DBeaver) |
-| `scheduler` | Tareas automáticas (`schedule:work`) | — |
+> Si el puerto 8000 ya está ocupado en tu PC, cambia `"8000:8000"` por `"8080:8000"` en `compose.yaml`.
+> Las contraseñas de `.env.example` son de ejemplo: en un servidor real cambia `DB_PASSWORD` y `REDIS_PASSWORD` antes del primer arranque.
 
-Comandos útiles:
+### 1.2 Arquitectura de red y puertos
+
+```
+                    Máquina anfitriona (host)
+                    ─────────────────────────
+                    http://localhost:8000      ← ÚNICO puerto publicado
+                              │
+ ┌────────────────────────────┼───────────────── red "backend" (driver bridge, privada) ─┐
+ │                            ▼                                                           │
+ │   ┌──────────────┐   ┌──────────────┐   ┌──────────────┐                               │
+ │   │ app (API)    │   │ worker       │   │ scheduler    │   imagen renta-equipos-api    │
+ │   │ :8000  /up   │   │ queue:work   │   │ schedule:work│   usuario appuser (no root)   │
+ │   └──────┬───┬───┘   └──┬───────┬───┘   └──┬───────┬───┘                               │
+ │          │   └──────────┼───┐   │          │       │                                   │
+ │          ▼              ▼   ▼   ▼          ▼       ▼                                   │
+ │   ┌─────────────────────────┐   ┌─────────────────────────┐                           │
+ │   │ db  (PostgreSQL 16)     │   │ redis (Redis 7)         │                           │
+ │   │ expose 5432 (sin ports) │   │ expose 6379 (sin ports) │   colas y caché           │
+ │   │ volumen postgres_data   │   │ volumen redis_data      │   con contraseña          │
+ │   └─────────────────────────┘   └─────────────────────────┘                           │
+ └─────────────────────────────────────────────────────────────────────────────────────────┘
+   Los servicios se encuentran por su nombre DNS (db, redis). Desde el host, 5432 y 6379 están cerrados.
+```
+
+| Servicio | Qué es | Puerto en el host | Healthcheck | Volúmenes |
+|---|---|---|---|---|
+| `app` | API Laravel (también aplica migraciones y seeders) | **8000** | `GET /up` | `fotos`, `claves` |
+| `worker` | Cola de trabajos (`queue:work redis`): correo con el PDF del comprobante | — | `docker/healthcheck.php` (Redis y BD) | `fotos`, `claves` |
+| `scheduler` | Tareas automáticas (`schedule:work`): expiración, retrasos y recordatorios | — | `docker/healthcheck.php` (BD y Redis) | `fotos`, `claves` |
+| `db` | PostgreSQL 16 | — (solo `expose: 5432`) | `pg_isready` | `postgres_data` |
+| `redis` | Redis 7 con contraseña y persistencia AOF | — (solo `expose: 6379`) | `redis-cli ping` | `redis_data` |
+
+**Endurecimiento aplicado:**
+- Secretos solo en `.env` (fuera de Git, se inyecta con `env_file`).
+- Imagen de varias etapas sobre Alpine, sin dependencias de desarrollo y sin root (`appuser`, uid 10001).
+- Bases de datos sin puertos publicados.
+- `depends_on` con `service_healthy`.
+- `restart: unless-stopped` en todos los servicios.
+
+El detalle con la evidencia está en [`docs/auditoria-u4t1.md`](docs/auditoria-u4t1.md).
+
+### 1.3 Verificación (lista de cotejo)
+
+Ejecuta todo desde la carpeta del proyecto. En PowerShell, cambia `< scripts/e2e.php` por `Get-Content scripts/e2e.php | ...`, como se indica en cada paso.
 
 ```bash
-docker compose exec app php artisan test
-```
-```bash
-docker compose logs -f app
-```
-```bash
-docker compose exec app php artisan migrate:fresh --seed
-```
-```bash
+hostname; whoami                                   # máquina y usuario del revisor (para la evidencia)
+docker --version; docker compose version
+
+# 1-2. Estructura, secretos y despliegue
+git ls-files | grep -E '(^|/)\.env'               # solo .env.example (PowerShell: git ls-files | Select-String '\.env')
+docker compose ps                                  # los 5 servicios en (healthy); solo app publica 0.0.0.0:8000
+docker compose logs -f                             # arranque sin errores (Ctrl+C para salir)
+
+# 3-4. Imagen y usuario sin root
+docker image ls renta-equipos-api
+docker compose exec app sh -c "whoami; id"
+docker compose exec worker sh -c "whoami; id"
+docker compose exec app php artisan migrate:status
+
+# 5. Puertos cerrados en el host (deben fallar) y acceso interno por DNS
+#    PowerShell: Test-NetConnection localhost -Port 5432   /  -Port 6379
+nc -zv localhost 5432; nc -zv localhost 6379
+docker compose exec app getent hosts db redis
+
+# 9. Flujo E2E: token Sanctum + tenant, POST /reservas, PUT /reservas/{id}/estado y Job en Redis
+docker compose exec -T app php < scripts/e2e.php
+#    PowerShell: Get-Content scripts/e2e.php | docker compose exec -T app php
+docker compose logs worker                         # App\Jobs\EnviarComprobante ... DONE
+docker compose stats --no-stream
+
+# 6. Persistencia: recrear contenedores sin borrar volúmenes
 docker compose down
+docker compose up -d
+docker compose exec -T app php -- verificar <id> < scripts/e2e.php     # <id> lo imprime el paso anterior
+#    PowerShell: Get-Content scripts/e2e.php | docker compose exec -T app php -- verificar <id>
+
+# 7-8. Reinicio automático ante una caída abrupta (simula que el sistema mata el proceso)
+docker inspect -f "{{.RestartCount}}" renta-equipos-worker-1
+docker run --rm --pid=host alpine kill -9 $(docker inspect -f "{{.State.Pid}}" renta-equipos-worker-1)
+#    PowerShell: docker run --rm --pid=host alpine kill -9 (docker inspect -f "{{.State.Pid}}" renta-equipos-worker-1)
+docker inspect -f "{{.RestartCount}}" renta-equipos-worker-1                 # aumentó en 1
+docker compose ps                                                            # vuelve a (healthy)
 ```
 
-El primero ejecuta las 62 pruebas, que usan una base de datos aparte, así que los datos de la demo no se tocan. El segundo muestra los logs de la API. El tercero reinicia la base de datos con los datos de prueba. El último apaga todo (con `docker compose down -v` también se borra la base de datos).
+> Si clonaste en una carpeta con otro nombre, los contenedores se llaman `<carpeta>-worker-1`. Usa `docker compose ps` para ver el nombre exacto.
+> `docker kill` y `docker stop` cuentan como paradas manuales, así que con `unless-stopped` Docker **no** reinicia el contenedor. Por eso la caída se simula matando el proceso.
 
-> Si el puerto 8000 o el 5434 ya está ocupado en tu PC, cámbialo en `docker-compose.yml` (por ejemplo `"8080:8000"`).
+### 1.4 Comandos útiles
+
+```bash
+docker compose logs -f worker           # trabajos procesados por la cola
+docker compose down                     # apaga todo; los datos quedan en los volúmenes
+docker compose down -v                  # apaga y BORRA los volúmenes (base de datos, Redis, fotos y clave)
+```
+
+**Desarrollo con recarga de código** (bind mount del código, dependencias de desarrollo y PostgreSQL en `127.0.0.1:5434` para pgAdmin o DBeaver):
+```bash
+docker compose -f compose.yaml -f compose.dev.yaml up -d --build
+docker compose exec db sh -c 'createdb -U "$POSTGRES_USER" renta_equipos_test'   # solo la primera vez
+docker compose -f compose.yaml -f compose.dev.yaml exec app php artisan test
+```
+Las 80 pruebas usan la base `renta_equipos_test`, así que los datos de la demo no se tocan.
 
 ---
 
@@ -186,9 +280,12 @@ public/css/app.css          Estilos de las pantallas (sin npm ni dependencias ex
 database/seeders/           Usuarios, catálogo y reservas de demostración
 config/alquiler.php         Parámetros de las reglas (plazo de pago, % descuento, multa…)
 docs/                       Requerimientos y colección de Postman
-docker/                     Script de arranque del contenedor e inicialización de PostgreSQL
-Dockerfile                  Imagen de la API (PHP 8.3 + pdo_pgsql + Composer)
-docker-compose.yml          Servicios: db, app y scheduler
+app/Jobs/EnviarComprobante.php  Trabajo en cola: correo con el PDF del comprobante
+docker/                     Arranque del contenedor, sonda de salud e inicialización de PostgreSQL (desarrollo)
+scripts/e2e.php             Prueba de punta a punta sobre el despliegue en Docker
+Dockerfile                  Imagen de la API en varias etapas (builder, desarrollo y runtime), sin root
+compose.yaml                Perfil endurecido: db, redis, app, worker y scheduler
+compose.dev.yaml            Perfil de desarrollo (bind mount del código)
 ```
 
 **Capas:** Controlador (API o Web) → Servicio → Modelo. Las reglas de negocio no están en los controladores, por eso las pantallas y la API se comportan exactamente igual.
@@ -239,6 +336,7 @@ Todas las rutas protegidas necesitan el encabezado `Authorization: Bearer <token
 | GET | `/api/e/{empresa}/reservas/{id}` | dueño o personal | Detalle con pagos e historial |
 | POST | `/api/e/{empresa}/reservas/{id}/pagar` | cliente dueño | Pagar alquiler + depósito |
 | POST | `/api/e/{empresa}/reservas/{id}/cancelar` | dueño o admin | Cancelar |
+| PUT | `/api/e/{empresa}/reservas/{id}/estado` | ver nota | Cambiar estado con `{"estado": "EN_CURSO" \| "DEVUELTA" \| "CANCELADA", "motivo": "..."}`. `EN_CURSO` y `DEVUELTA` solo empleado o admin; `CANCELADA` igual que `/cancelar`. Equivale al `PUT /pedidos/{id}/estado` de la guía U4 T1 |
 | POST | `/api/e/{empresa}/reservas/{id}/entregar` | empleado, admin | Entregar equipos |
 | POST | `/api/e/{empresa}/reservas/{id}/devolver` | empleado, admin | Registrar devolución (calcula la multa) |
 | POST | `/api/e/{empresa}/reservas/{id}/inspeccion` | empleado, admin | Inspección y liquidación |

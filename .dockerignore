@@ -1,13 +1,58 @@
-.git
+# Lo que NO entra en la imagen de Docker.
+
+# Secretos y configuración local (solo se usa .env.example)
 .env
+.env.*
+!.env.example
+auth.json
+
+# Control de versiones, CI y editores
+.git
+.gitattributes
+.github
+.editorconfig
+.styleci.yml
+.npmrc
+.idea
+.vscode
+.cursor
+.codex
+.zed
+
+# Dependencias y artefactos que se generan dentro de la imagen
 vendor
 node_modules
+public/build
+public/hot
+public/storage
+bootstrap/cache/*.php
+
+# Datos de ejecución (llegan por volúmenes con nombre)
 storage/logs/*
 storage/framework/cache/data/*
 storage/framework/sessions/*
 storage/framework/views/*
-.phpunit.cache
-*.zip
-public/storage
 storage/app/public/*
-!storage/app/public/.gitignore
+storage/claves
+storage/pail
+storage/*.key
+
+# Pruebas, documentación y archivos de desarrollo
+tests
+phpunit.xml
+.phpunit.cache
+.phpunit.result.cache
+docs
+README.md
+CHANGELOG.md
+package.json
+vite.config.js
+*.log
+*.zip
+
+# Orquestación (no hace falta dentro de la imagen)
+Dockerfile
+.dockerignore
+compose*.yaml
+docker-compose*.yml
+docker/postgres

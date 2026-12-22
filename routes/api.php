@@ -41,6 +41,9 @@ Route::prefix('e/{empresa}')->where(['empresa' => '[a-z0-9-]+'])->group(function
         Route::get('reservas/{reserva}', [ReservaController::class, 'show']);
         Route::post('reservas/{reserva}/cancelar', [ReservaController::class, 'cancelar']);
 
+        // Cambio de estado en una sola ruta (EN_CURSO y DEVUELTA solo personal; CANCELADA como /cancelar)
+        Route::put('reservas/{reserva}/estado', [ReservaController::class, 'cambiarEstado']);
+
         // Empleado y administrador: operación
         Route::middleware('rol:empleado,admin')->group(function () {
             Route::post('reservas/{reserva}/entregar', [ReservaController::class, 'entregar']);

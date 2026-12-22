@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Enums\EstadoReserva;
 use App\Enums\MetodoPago;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CambiarEstadoReservaRequest;
 use App\Http\Requests\CancelarRequest;
 use App\Http\Requests\CrearReservaRequest;
 use App\Http\Requests\InspeccionRequest;
@@ -17,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /** Módulos 3 y 4: reservas y operación. Solo valida y delega en ReservaService. */
 class ReservaController extends Controller
@@ -96,6 +98,27 @@ class ReservaController extends Controller
             : 'Devolución registrada a tiempo.';
 
         return $this->respuesta($reserva, 200, $mensaje.' Falta la inspección.');
+    }
+
+    /**
+     * PUT /reservas/{id}/estado: una sola ruta para los cambios de estado manuales
+     * (la guía U4 T1 la llama PUT /pedidos/{id}/estado). Reutiliza entregar, devolver y cancelar,
+     * así que las reglas de negocio y los permisos son los mismos que en esas rutas.
+     */
+    public function cambiarEstado(CambiarEstadoReservaRequest $request, Reserva $reserva): JsonResponse
+    {
+        $estado = $request->estado();
+
+        // Entregar y devolver son tareas del personal (igual que la ruta con middleware rol:empleado,admin)
+        if ($estado !== EstadoReserva::CANCELADA && ! $request->user()->esPersonal()) {
+            throw new AccessDeniedHttpException;
+        }
+
+        return match ($estado) {
+            EstadoReserva::EN_CURSO => $this->entregar($request, $reserva),
+            EstadoReserva::DEVUELTA => $this->devolver($request, $reserva),
+            EstadoReserva::CANCELADA => $this->cancelar($request, $reserva),
+        };
     }
 
     public function inspeccionar(InspeccionRequest $request, Reserva $reserva): JsonResponse

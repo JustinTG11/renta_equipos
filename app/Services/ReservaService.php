@@ -8,6 +8,7 @@ use App\Enums\MetodoPago;
 use App\Enums\SeveridadDano;
 use App\Enums\TipoPago;
 use App\Exceptions\ReglaNegocioException;
+use App\Jobs\EnviarComprobante;
 use App\Models\Equipo;
 use App\Models\Reserva;
 use App\Models\User;
@@ -138,8 +139,8 @@ class ReservaService
             return [$reserva, $this->comprobantes->emitirPorPago($reserva, $empresa)];
         });
 
-        // Fuera de la transacción: un correo lento no debe dejar filas bloqueadas.
-        $this->comprobantes->enviar($comprobante);
+        // Fuera de la transacción: el correo con el PDF se procesa en la cola (worker) y no bloquea filas.
+        EnviarComprobante::dispatch($comprobante);
 
         return $reserva;
     }
@@ -173,7 +174,7 @@ class ReservaService
         });
 
         if ($nota) {
-            $this->comprobantes->enviar($nota);
+            EnviarComprobante::dispatch($nota);
         }
 
         return $reserva;
