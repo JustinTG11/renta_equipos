@@ -19,4 +19,18 @@ y en algunos casos muestran un modelo parecido al del catálogo (por ejemplo, Pa
 | `RE-1011.jpg` | Parlante JBL PartyBox 310 | [JBL PartyBox 710.jpg](https://commons.wikimedia.org/wiki/File:JBL_PartyBox_710.jpg) | TaurusEmerald | CC BY-SA 4.0 |
 | `RE-1012.jpg` | Kit de luces LED Godox | [YONGNUO LED video light.jpg](https://commons.wikimedia.org/wiki/File:YONGNUO_LED_video_light.jpg) | Luca Doncic | CC BY-SA 4.0 |
 
+### Sonido Andino (carpeta `sonido-andino/`)
+
+Mismo criterio. Las fotos muestran el tipo de equipo; en varios casos es un modelo parecido al del catálogo.
+La foto del parlante se recortó para quitar el piso vacío.
+
+| Archivo | Equipo | Foto original | Autor | Licencia |
+|---|---|---|---|---|
+| `SA-2001.jpg` | Consola Yamaha MG10XU (la foto es una Yamaha MG32/14FX) | [Yamaha MG32-14FX and Shure microphones 20131026.jpg](https://commons.wikimedia.org/wiki/File:Yamaha_MG32-14FX_and_Shure_microphones_20131026.jpg) | Thamizhpparithi Maari | CC BY-SA 3.0 |
+| `SA-2002.jpg` | Par de parlantes activos QSC K12.2 (la foto es un JBL EON) | [JBL EON 1500.jpg](https://commons.wikimedia.org/wiki/File:JBL_EON_1500.jpg) | Blurred Ren | CC BY 2.0 |
+| `SA-2003.jpg` | Micrófono inalámbrico Shure SLX-D | [Shure Wireless Microphone SM58.jpg](https://commons.wikimedia.org/wiki/File:Shure_Wireless_Microphone_SM58.jpg) | Emilian Robert Vicol | CC BY 2.0 |
+| `SA-2004.jpg` | Cabeza móvil Chauvet Intimidator (la foto son dos Martin MAC) | [Ravensburg Konzerthaus Scheinwerfer Moving head.jpg](https://commons.wikimedia.org/wiki/File:Ravensburg_Konzerthaus_Scheinwerfer_Moving_head.jpg) | Andreas Praefcke | CC BY 3.0 |
+| `SA-2005.jpg` | Máquina de humo Antari (la foto es una Turbohazer) | [Haze machine.jpg](https://commons.wikimedia.org/wiki/File:Haze_machine.jpg) | KeepOnTruckin (usuario de Wikimedia Commons) | CC BY 2.5 |
+| `SA-2006.jpg` | Controlador Pioneer DDJ-FLX6 (la foto es un Pioneer DDJ-RX) | [Pioneer DDJ-RX DJ-Controller (front) with computer running mixing software Rekordbox.jpg](https://commons.wikimedia.org/wiki/File:Pioneer_DDJ-RX_DJ-Controller_(front)_with_computer_running_mixing_software_Rekordbox.jpg) | Jonn Leffmann | CC BY 3.0 |
+
 Las fotos con licencia CC BY-SA se comparten bajo la misma licencia.

@@ -37,6 +37,7 @@ if [ "${RUN_MIGRATIONS:-false}" = "true" ]; then
     php artisan migrate --force --no-interaction
     php artisan db:seed --force --no-interaction
     php artisan equipos:cargar-fotos --no-interaction
+    php artisan equipos:cargar-fotos database/seeders/imagenes/sonido-andino --empresa=sonido-andino --no-interaction
     php artisan comprobantes:emitir-faltantes --no-interaction
 fi
 
