@@ -19,6 +19,10 @@ número de serie del equipo** (formatos: `.jpg`, `.jpeg`, `.png` o `.webp`):
 | `RE-1011.jpg`  | Parlante JBL PartyBox 310              |
 | `RE-1012.jpg`  | Kit de luces LED Godox                 |
 
+Las fotos de la segunda empresa, **Sonido Andino**, están en la subcarpeta `sonido-andino/`
+(`SA-2001.jpg` a `SA-2006.jpg`) y se cargan con
+`php artisan equipos:cargar-fotos database/seeders/imagenes/sonido-andino --empresa=sonido-andino`.
+
 Luego reconstruye con `docker compose up -d --build`: al arrancar se ejecuta
 `php artisan equipos:cargar-fotos`, que asigna las fotos a los equipos que aún no
 tienen una. Para reemplazar todas: `docker compose exec app php artisan equipos:cargar-fotos --reemplazar`.
