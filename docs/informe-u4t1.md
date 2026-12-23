@@ -10,7 +10,7 @@ Framework Programación Web · Séptimo Semestre · Ingeniería en Software (FAC
 | Campo | Dato registrado |
 |---|---|
 | Autor del proyecto / informe | PENDIENTE (nombre y apellidos completos) |
-| URL del repositorio propio | https://github.com/JustinTG11/renta_equipos (rama `u4-t1-endurecimiento`) |
+| URL del repositorio propio | https://github.com/JustinTG11/renta_equipos (rama `main`) |
 | Revisor asignado (quien desplegó mi proyecto en máquina ajena) | PENDIENTE (nombre y apellidos completos) |
 | Estudiante verificado (a quien le realicé el despliegue y auditoría) | PENDIENTE (nombre y apellidos completos; distinto al revisor) |
 | URL del repositorio verificado | PENDIENTE |
@@ -30,7 +30,7 @@ API REST multitenant de alquiler de equipos (Laravel 13, PHP 8.3, PostgreSQL 16)
 
 ### A.2 Tabla comparativa (antes vs. después)
 
-| Aspecto | Antes (commit `be32739`) | Después (rama `u4-t1-endurecimiento`) |
+| Aspecto | Antes (commit `be32739`) | Después (rama `main`) |
 |---|---|---|
 | Secretos | `DB_PASSWORD: renta` escrito en `docker-compose.yml` y subido a Git | Solo en `.env` (fuera de Git) inyectado con `env_file`; en Git solo `.env.example` |
 | Orquestación | `services` y `volumes`, red por defecto | `services`, `networks` (bridge `backend`), `volumes` y `env_file` |

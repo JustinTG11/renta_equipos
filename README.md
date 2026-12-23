@@ -20,7 +20,6 @@ Solo necesitas [Docker Desktop](https://www.docker.com/products/docker-desktop/)
 ```bash
 git clone https://github.com/JustinTG11/renta_equipos.git
 cd renta_equipos
-git switch u4-t1-endurecimiento    # rama de la actividad U4 T1 (mientras no se fusione en main)
 cp .env.example .env
 docker compose up -d --build
 ```
@@ -29,7 +28,6 @@ docker compose up -d --build
 ```powershell
 git clone https://github.com/JustinTG11/renta_equipos.git
 cd renta_equipos
-git switch u4-t1-endurecimiento
 Copy-Item .env.example .env
 docker compose up -d --build
 ```
